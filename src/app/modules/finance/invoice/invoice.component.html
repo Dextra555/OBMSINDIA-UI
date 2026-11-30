@@ -29,6 +29,17 @@
         </div>
         <div class="col-12 col-sm-12 col-md-6 col-lg-4">
           <mat-form-field appearance="outline">
+            <mat-label>GST Paid Period</mat-label>
+            <input type="text" formControlName="gst_paid_period" matInput [matDatepicker]="pickerGst"
+                   placeholder="" autocomplete="off" (dateChange)="onGstPaidPeriodChange()">
+            <mat-datepicker-toggle matSuffix [for]="pickerGst">
+            </mat-datepicker-toggle>
+            <mat-datepicker #pickerGst></mat-datepicker>
+            <mat-hint>GST filing date — used in GST reports</mat-hint>
+          </mat-form-field>
+        </div>
+        <div class="col-12 col-sm-12 col-md-6 col-lg-4">
+          <mat-form-field appearance="outline">
             <mat-label>Branch</mat-label>
             <mat-select formControlName="branch" (selectionChange)="getClients()">
               <mat-option *ngFor="let d of branchList" value="{{d.Code}}">{{d.Name}}</mat-option>

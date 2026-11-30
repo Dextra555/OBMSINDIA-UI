@@ -25,7 +25,7 @@ export class TdsReportComponent implements OnInit {
   mode: TDSMode = 'in';
 
   // ── Column definitions per mode ────────────────────────────────────────────
-  columnsIn:      string[] = ['SNo','ReceiptDate','VoucherNo','Branch','PaymentFrom','ReceiptAmount','HQPercentage','HQAmount','BranchCollection'];
+  columnsIn:      string[] = ['SNo','ReceiptDate','VoucherNo','Branch','PaymentFrom','TANNumber','ReceiptAmount','HQPercentage','HQAmount','BranchCollection'];
   columnsOut:     string[] = ['SNo','InvoiceDate','InvoiceNo','Branch','SupplierName','Total','TDSPercentage','TDSAmount'];
   columnsPayroll: string[] = ['SNo','Period','EmpCode','EmpName','Branch','GrossPay','TDS'];
 
@@ -213,6 +213,7 @@ export class TdsReportComponent implements OnInit {
         'Voucher No':        r.VoucherNo,
         'Branch':            r.Branch,
         'Payment From':      r.PaymentFrom,
+        'TAN Number':        r.TANNumber || '',
         'Receipt Amount':    Number(r.ReceiptAmount).toFixed(2),
         'TDS %':             r.HQPercentage,
         'TDS Amount':        Number(r.HQAmount).toFixed(2),

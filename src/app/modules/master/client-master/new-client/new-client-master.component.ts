@@ -4,6 +4,7 @@ import { MatCheckboxChange } from '@angular/material/checkbox';
 import { MatDatepickerInputEvent } from '@angular/material/datepicker';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BranchModel } from 'src/app/model/branchModel';
+import { ClientBreakModel } from 'src/app/model/clientBreakModel';
 import { ClientModel } from 'src/app/model/clientModel';
 import { UserAccessModel } from 'src/app/model/userAccesModel';
 import { DatasharingService } from 'src/app/service/datasharing.service';
@@ -60,6 +61,16 @@ export class NewClientMasterComponent implements OnInit {
   attendancePeriodPreview: string = '';
   attendancePeriodError: string = '';
   attendancePeriodSaving: boolean = false;
+
+  // ── Break management (unlimited) ─────────────────────────────────────────
+  clientBreaks: ClientBreakModel[] = [];
+  breakHourOptions: { label: string; value: number }[] = [
+    { label: '0.5 Hour',  value: 0.5 },
+    { label: '1 Hour',    value: 1   },
+    { label: '1.5 Hours', value: 1.5 },
+    { label: '2 Hours',   value: 2   },
+  ];
+  // ─────────────────────────────────────────────────────────────────────────
 
   private formatDate(date: any) {
     const d = new Date(date);
@@ -128,6 +139,7 @@ export class NewClientMasterComponent implements OnInit {
       Fax: this.fb.control(''),
       UserEmail: this.fb.control('', [Validators.email]),
       IsClientHeadQuarters: this.fb.control(false),
+      IsPatrol: this.fb.control(false),
       AgreementStart: this.fb.control(''),
       AgreementEnd: this.fb.control(''),
       CreatedDate: this.fb.control(this.formatDate(new Date)),
@@ -341,6 +353,7 @@ export class NewClientMasterComponent implements OnInit {
           UserEmail: (responseData[0].Email && responseData[0].Email != 'null' ? responseData[0].Email : ''),
           LastUpdatedBy: responseData[0].LastUpdatedBy,
           IsClientHeadQuarters: responseData[0].IsClientHeadQuarters,
+          IsPatrol: responseData[0].IsPatrol || false,
           LastUpdatedDate: this.formatDate(responseData[0].LastUpdatedDate),
           //AgreementStart: this.formatDate(responseData[0].AgreementStart),
           //AgreementEnd: this.formatDate(responseData[0].AgreementEnd == null ? 'null' : responseData[0].AgreementEnd),
@@ -384,6 +397,9 @@ export class NewClientMasterComponent implements OnInit {
         // Call GST status change handler to enable/disable fields appropriately
         this.onGSTRegistrationStatusChange({ value: responseData[0].GSTRegistrationStatus || 'unregistered' });
 
+        // Load saved breaks for this client
+        this.loadClientBreaks(responseData[0].Code);
+
       }
       if (responseData[0].isClientHeadQuarters == false) {
         this.clientForm.get('IsClientHeadQuarters')?.setValue(responseData[0].IsClientHeadQuarters);
@@ -412,6 +428,42 @@ export class NewClientMasterComponent implements OnInit {
   
 
 
+
+  // ── Break management methods ─────────────────────────────────────────────
+
+  /** Load breaks from API for the given clientCode. */
+  loadClientBreaks(clientCode: string): void {
+    this._masterService.getClientBreakList(clientCode).subscribe(
+      (data: ClientBreakModel[]) => {
+        this.clientBreaks = data || [];
+      },
+      (error) => this.handleErrors(error)
+    );
+  }
+
+  /** Add a new blank break row (defaults to 0.5 Hour). */
+  addBreak(): void {
+    const newBreak = new ClientBreakModel({
+      ID:         0,
+      ClientCode: this.clientForm.get('Code')?.value || '',
+      BreakHours: 0.5,
+      SortOrder:  this.clientBreaks.length + 1,
+    });
+    this.clientBreaks = [...this.clientBreaks, newBreak];
+  }
+
+  /** Remove a break row by its index in the array. */
+  removeBreak(index: number): void {
+    this.clientBreaks = this.clientBreaks.filter((_, i) => i !== index);
+    this.clientBreaks.forEach((b, i) => b.SortOrder = i + 1);
+  }
+
+  /** Called when user changes the hour dropdown for a break row. */
+  onBreakHourChange(index: number, value: number): void {
+    this.clientBreaks[index].BreakHours = value;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
 
   onCheckboxChange(e: MatCheckboxChange) {
     if (e.checked) {
@@ -612,19 +664,34 @@ export class NewClientMasterComponent implements OnInit {
 
     this._masterService.saveAndUpdateClientMaster(this.clientModel).subscribe((response: any) => {
       if (response.Success == 'Success') {
-        this.clientModel = response.Client;
-        this._dataService.setUsername(this.currentUser);
-        this._router.navigate(['/master/client-master']);
-        Swal.fire({
-          toast: true,
-          position: 'top',
-          showConfirmButton: false,
-          title: 'Success',
-          text: response.Message || `Successfully saved client details.`,
-          icon: 'success',
-          showCloseButton: false,
-          timer: 3000,
-        });
+        const savedCode = response.Client?.Code || this.clientForm.get('Code')?.value;
+
+        // Save breaks for this client
+        const breaksPayload = this.clientBreaks.map((b, idx) => ({
+          ID:         b.ID,
+          ClientCode: savedCode,
+          BreakHours: b.BreakHours,
+          SortOrder:  idx + 1,
+        }));
+
+        this._masterService.saveClientBreaks(savedCode, breaksPayload).subscribe(
+          () => {
+            this.clientModel = response.Client;
+            this._dataService.setUsername(this.currentUser);
+            this._router.navigate(['/master/client-master']);
+            Swal.fire({
+              toast: true,
+              position: 'top',
+              showConfirmButton: false,
+              title: 'Success',
+              text: response.Message || `Successfully saved client details.`,
+              icon: 'success',
+              showCloseButton: false,
+              timer: 3000,
+            });
+          },
+          (error) => this.handleErrors(error)
+        );
       } else if (response.Success == 'Error') {
         this.showLoadingSpinner = false;
         Swal.fire({
@@ -668,6 +735,7 @@ export class NewClientMasterComponent implements OnInit {
   }
   clearClientDetails(): void {
     this.clientForm.reset();
+    this.clientBreaks = [];
   }
   handleErrors(error: any) {
     this.showLoadingSpinner = false;

@@ -24,6 +24,7 @@
         <mat-radio-group [value]="mode" (change)="onModeChange($event.value)" aria-label="GST Report Mode">
           <mat-radio-button value="in"      class="mr-4">In — Client GST Collected</mat-radio-button>
           <mat-radio-button value="out"     class="mr-4">Out — Supplier GST Paid</mat-radio-button>
+          <mat-radio-button value="all"     class="mr-4">All — In &amp; Out Combined</mat-radio-button>
           <mat-radio-button value="payroll"            >Payroll — Professional Tax</mat-radio-button>
         </mat-radio-group>
       </div>
@@ -99,6 +100,22 @@
       <mat-label style="color:red" [innerHTML]="errorMessage"></mat-label>
     </div>
 
+    <!-- ── Print-only report headline (driven by selected GST Type) ────────── -->
+    <div class="print-report-title" *ngIf="dataSource.length > 0">
+      <div class="print-title-main">GST Report</div>
+      <div class="print-title-sub">
+        <ng-container *ngIf="mode === 'in'">In — Client GST Collected</ng-container>
+        <ng-container *ngIf="mode === 'out'">Out — Supplier GST Paid</ng-container>
+        <ng-container *ngIf="mode === 'all'">All — In &amp; Out Combined</ng-container>
+        <ng-container *ngIf="mode === 'payroll'">Payroll — Professional Tax</ng-container>
+      </div>
+      <div class="print-title-period" *ngIf="frm.get('StartDate')?.value && frm.get('EndDate')?.value">
+        Period: {{ frm.get('StartDate')?.value | date:'dd-MMM-yyyy' }}
+        &nbsp;to&nbsp;
+        {{ frm.get('EndDate')?.value | date:'dd-MMM-yyyy' }}
+      </div>
+    </div>
+
     <!-- ═══════════════════════════════════════════════════════════════════════
          IN MODE — Client GST Collected
     ════════════════════════════════════════════════════════════════════════ -->
@@ -146,17 +163,23 @@
 
       <!-- Table -->
       <div class="table-responsive mt-2">
-        <table mat-table [dataSource]="dataSource" class="wlt-table table-striped w-100">
+        <table mat-table [dataSource]="pagedData" class="wlt-table table-striped w-100">
 
           <ng-container matColumnDef="SNo">
             <th mat-header-cell *matHeaderCellDef style="width:50px;">S.No</th>
-            <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+            <td mat-cell *matCellDef="let element; let i = index">{{ (pageIndex * pageSize) + i + 1 }}</td>
             <td mat-footer-cell *matFooterCellDef><strong>Total</strong></td>
           </ng-container>
 
           <ng-container matColumnDef="InvoiceDate">
             <th mat-header-cell *matHeaderCellDef>Invoice Date</th>
             <td mat-cell *matCellDef="let element">{{ element.invoiceDate }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <ng-container matColumnDef="GstPaidDate">
+            <th mat-header-cell *matHeaderCellDef>GST Paid Period</th>
+            <td mat-cell *matCellDef="let element">{{ element.gstPaidDate || '-' }}</td>
             <td mat-footer-cell *matFooterCellDef></td>
           </ng-container>
 
@@ -197,7 +220,7 @@
           <ng-container matColumnDef="GSTRate">
             <th mat-header-cell *matHeaderCellDef class="text-center">GST %</th>
             <td mat-cell *matCellDef="let element" class="text-center">
-              {{ element.gstRateDisplay || (element.gstRate + '%') }}
+              {{ element.gstRateDisplay }}
             </td>
             <td mat-footer-cell *matFooterCellDef></td>
           </ng-container>
@@ -278,28 +301,6 @@
         </table>
       </div>
 
-      <!-- Rate-wise Summary -->
-      <div class="row mt-3" *ngIf="rateSummary.length > 0">
-        <div class="col-12 col-md-5 col-lg-4">
-          <h6 class="mb-2"><strong>Rate-wise Summary</strong></h6>
-          <table class="table table-sm table-bordered rate-summary-table">
-            <thead class="thead-light">
-              <tr>
-                <th>GST Rate</th>
-                <th class="text-right">Taxable (₹)</th>
-                <th class="text-right">GST (₹)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let r of rateSummary">
-                <td>{{ r.gstRate }}%</td>
-                <td class="text-right">{{ r.taxableAmount | number:'1.2-2' }}</td>
-                <td class="text-right">{{ r.gstAmount    | number:'1.2-2' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
 
     </ng-container>
 
@@ -356,11 +357,11 @@
 
       <!-- Table -->
       <div class="table-responsive mt-2">
-        <table mat-table [dataSource]="dataSource" class="wlt-table table-striped w-100">
+        <table mat-table [dataSource]="pagedData" class="wlt-table table-striped w-100">
 
           <ng-container matColumnDef="SNo">
             <th mat-header-cell *matHeaderCellDef style="width:50px;">S.No</th>
-            <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+            <td mat-cell *matCellDef="let element; let i = index">{{ (pageIndex * pageSize) + i + 1 }}</td>
             <td mat-footer-cell *matFooterCellDef><strong>Total</strong></td>
           </ng-container>
 
@@ -536,11 +537,11 @@
 
       <!-- Table -->
       <div class="table-responsive mt-2">
-        <table mat-table [dataSource]="dataSource" class="wlt-table table-striped w-100">
+        <table mat-table [dataSource]="pagedData" class="wlt-table table-striped w-100">
 
           <ng-container matColumnDef="SNo">
             <th mat-header-cell *matHeaderCellDef style="width:50px;">S.No</th>
-            <td mat-cell *matCellDef="let element; let i = index">{{ i + 1 }}</td>
+            <td mat-cell *matCellDef="let element; let i = index">{{ (pageIndex * pageSize) + i + 1 }}</td>
             <td mat-footer-cell *matFooterCellDef><strong>Total</strong></td>
           </ng-container>
 
@@ -595,6 +596,245 @@
       </div>
 
     </ng-container>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         ALL MODE — In & Out Combined
+    ════════════════════════════════════════════════════════════════════════ -->
+    <ng-container *ngIf="mode === 'all' && dataSource.length > 0">
+
+      <!-- Summary cards -->
+      <div class="row mt-3 mb-2 print-hide">
+        <div class="col-6 col-sm-4 col-md-2 col-lg-2">
+          <div class="summary-card total-card">
+            <div class="summary-label">Total Taxable</div>
+            <div class="summary-value">{{ totalAllTaxable | number:'1.2-2' }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4 col-md-2 col-lg-2">
+          <div class="summary-card cgst-card">
+            <div class="summary-label">Total CGST</div>
+            <div class="summary-value">{{ totalAllCGST | number:'1.2-2' }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4 col-md-2 col-lg-2">
+          <div class="summary-card sgst-card">
+            <div class="summary-label">Total SGST</div>
+            <div class="summary-value">{{ totalAllSGST | number:'1.2-2' }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4 col-md-2 col-lg-2">
+          <div class="summary-card igst-card">
+            <div class="summary-label">Total IGST</div>
+            <div class="summary-value">{{ totalAllIGST | number:'1.2-2' }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4 col-md-2 col-lg-2">
+          <div class="summary-card gst-total-card">
+            <div class="summary-label">Total GST</div>
+            <div class="summary-value">{{ totalAllGST | number:'1.2-2' }}</div>
+          </div>
+        </div>
+        <div class="col-6 col-sm-4 col-md-2 col-lg-2">
+          <div class="summary-card grand-total-card">
+            <div class="summary-label">Grand Total</div>
+            <div class="summary-value">{{ totalAllGrand | number:'1.2-2' }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-responsive mt-2">
+        <table mat-table [dataSource]="pagedData" class="wlt-table table-striped w-100">
+
+          <ng-container matColumnDef="SNo">
+            <th mat-header-cell *matHeaderCellDef style="width:50px;">S.No</th>
+            <td mat-cell *matCellDef="let element; let i = index">{{ (pageIndex * pageSize) + i + 1 }}</td>
+            <td mat-footer-cell *matFooterCellDef><strong>Total</strong></td>
+          </ng-container>
+
+
+          <ng-container matColumnDef="InvoiceDate">
+            <th mat-header-cell *matHeaderCellDef>Invoice Date</th>
+            <td mat-cell *matCellDef="let element">{{ element.invoiceDate }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <ng-container matColumnDef="InvoiceNo">
+            <th mat-header-cell *matHeaderCellDef>Invoice No</th>
+            <td mat-cell *matCellDef="let element">{{ element.invoiceNo }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <ng-container matColumnDef="PartyName">
+            <th mat-header-cell *matHeaderCellDef>Party Name</th>
+            <td mat-cell *matCellDef="let element">{{ element.partyName }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <ng-container matColumnDef="TaxableAmount">
+            <th mat-header-cell *matHeaderCellDef class="text-right">Taxable (₹)</th>
+            <td mat-cell *matCellDef="let element" class="text-right">
+              {{ element.taxableAmount | number:'1.2-2' }}
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-right">
+              <strong>{{ totalAllTaxable | number:'1.2-2' }}</strong>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="GSTRate">
+            <th mat-header-cell *matHeaderCellDef class="text-center">GST %</th>
+            <td mat-cell *matCellDef="let element" class="text-center">{{ element.gstRateDisplay }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <ng-container matColumnDef="SupplyType">
+            <th mat-header-cell *matHeaderCellDef class="text-center">Supply</th>
+            <td mat-cell *matCellDef="let element" class="text-center">
+              <span [class.intra-badge]="element.isIntraState"
+                    [class.inter-badge]="!element.isIntraState">
+                {{ element.isIntraState ? 'Intra' : 'Inter' }}
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <ng-container matColumnDef="CGST">
+            <th mat-header-cell *matHeaderCellDef class="text-right">CGST (₹)</th>
+            <td mat-cell *matCellDef="let element" class="text-right">
+              <ng-container *ngIf="element.cgst > 0">{{ element.cgst | number:'1.2-2' }}</ng-container>
+              <ng-container *ngIf="element.cgst <= 0">-</ng-container>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-right">
+              <strong>{{ totalAllCGST | number:'1.2-2' }}</strong>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="SGST">
+            <th mat-header-cell *matHeaderCellDef class="text-right">SGST (₹)</th>
+            <td mat-cell *matCellDef="let element" class="text-right">
+              <ng-container *ngIf="element.sgst > 0">{{ element.sgst | number:'1.2-2' }}</ng-container>
+              <ng-container *ngIf="element.sgst <= 0">-</ng-container>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-right">
+              <strong>{{ totalAllSGST | number:'1.2-2' }}</strong>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="IGST">
+            <th mat-header-cell *matHeaderCellDef class="text-right">IGST (₹)</th>
+            <td mat-cell *matCellDef="let element" class="text-right">
+              <ng-container *ngIf="element.igst > 0">{{ element.igst | number:'1.2-2' }}</ng-container>
+              <ng-container *ngIf="element.igst <= 0">-</ng-container>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-right">
+              <strong>{{ totalAllIGST | number:'1.2-2' }}</strong>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="TotalGST">
+            <th mat-header-cell *matHeaderCellDef class="text-right">Total GST (₹)</th>
+            <td mat-cell *matCellDef="let element" class="text-right">
+              {{ element.totalGST | number:'1.2-2' }}
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-right">
+              <strong>{{ totalAllGST | number:'1.2-2' }}</strong>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="GrandTotal">
+            <th mat-header-cell *matHeaderCellDef class="text-right">Grand Total (₹)</th>
+            <td mat-cell *matCellDef="let element" class="text-right">
+              {{ element.grandTotal | number:'1.2-2' }}
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-right">
+              <strong>{{ totalAllGrand | number:'1.2-2' }}</strong>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="columnsAll"></tr>
+          <tr mat-row       *matRowDef="let row; columns: columnsAll;"></tr>
+          <tr mat-footer-row *matFooterRowDef="columnsAll"></tr>
+        </table>
+      </div>
+
+      <!-- ── GST Monthly Calculation Summary ──────────────────────────────── -->
+      <div class="row mt-4">
+        <div class="col-12 col-md-9 col-lg-7">
+          <h6 class="mb-2"><strong>GST Monthly Calculation Summary</strong></h6>
+          <table class="table table-sm table-bordered gst-calc-summary-table">
+            <thead class="thead-light">
+              <tr>
+                <th>Particulars</th>
+                <th class="text-right">IGST (₹)</th>
+                <th class="text-right">CGST (₹)</th>
+                <th class="text-right">SGST (₹)</th>
+                <th class="text-right">Total (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Output GST (OUT)</td>
+                <td class="text-right">{{ outGSTIGST  | number:'1.0-0' }}</td>
+                <td class="text-right">{{ outGSTCGST  | number:'1.0-0' }}</td>
+                <td class="text-right">{{ outGSTSGST  | number:'1.0-0' }}</td>
+                <td class="text-right"><strong>{{ outGSTTotal | number:'1.0-0' }}</strong></td>
+              </tr>
+              <tr>
+                <td>Less: Input GST (IN)</td>
+                <td class="text-right">{{ inGSTIGST  | number:'1.0-0' }}</td>
+                <td class="text-right">{{ inGSTCGST  | number:'1.0-0' }}</td>
+                <td class="text-right">{{ inGSTSGST  | number:'1.0-0' }}</td>
+                <td class="text-right"><strong>{{ inGSTTotal | number:'1.0-0' }}</strong></td>
+              </tr>
+              <tr class="table-active">
+                <td><strong>Net GST Payable</strong></td>
+                <td class="text-right"><strong>{{ netGSTIGST  | number:'1.0-0' }}</strong></td>
+                <td class="text-right"><strong>{{ netGSTCGST  | number:'1.0-0' }}</strong></td>
+                <td class="text-right"><strong>{{ netGSTSGST  | number:'1.0-0' }}</strong></td>
+                <td class="text-right"><strong>{{ netGSTTotal | number:'1.0-0' }}</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="text-muted small mb-0">
+            Output GST = Client GST Collected (IN invoices) &nbsp;|&nbsp;
+            Input GST = Supplier GST Paid (OUT invoices) &nbsp;|&nbsp;
+            Net GST Payable = Output − Input
+          </p>
+        </div>
+      </div>
+
+    </ng-container>
+
+    <!-- ── Pagination controls ───────────────────────────────────────────── -->
+    <div *ngIf="dataSource.length > 0" class="pagination-bar print-hide">
+      <div class="pagination-info">
+        Showing {{ startRow }} – {{ endRow }} of {{ dataSource.length }} records
+      </div>
+      <div class="pagination-size">
+        <label>Rows per page:</label>
+        <select (change)="changePageSize(+$any($event.target).value)">
+          <option value="10"  [selected]="pageSize === 10">10</option>
+          <option value="20"  [selected]="pageSize === 20">20</option>
+          <option value="50"  [selected]="pageSize === 50">50</option>
+          <option value="100" [selected]="pageSize === 100">100</option>
+        </select>
+      </div>
+      <div class="pagination-nav">
+        <button class="pag-btn" (click)="goFirst()" [disabled]="pageIndex === 0" title="First">
+          <i class="fas fa-angle-double-left"></i>
+        </button>
+        <button class="pag-btn" (click)="goPrev()" [disabled]="pageIndex === 0" title="Previous">
+          <i class="fas fa-angle-left"></i>
+        </button>
+        <span class="pag-pages">Page {{ pageIndex + 1 }} of {{ totalPages }}</span>
+        <button class="pag-btn" (click)="goNext()" [disabled]="pageIndex >= totalPages - 1" title="Next">
+          <i class="fas fa-angle-right"></i>
+        </button>
+        <button class="pag-btn" (click)="goLast()" [disabled]="pageIndex >= totalPages - 1" title="Last">
+          <i class="fas fa-angle-double-right"></i>
+        </button>
+      </div>
+    </div>
 
     <!-- ── Empty state ────────────────────────────────────────────────────── -->
     <div *ngIf="dataSource.length === 0 && !showLoadingSpinner && warningMessage === ''"

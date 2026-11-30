@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, Inject, OnInit, Optional } from '@angular/core';
 
 
 
@@ -6,7 +6,7 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup, Validators } from '
 
 
 
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 
 
@@ -248,6 +248,8 @@ export class NewReceiptComponent implements OnInit {
 
 
   showInvoiceTable = false;
+  isDialogMode: boolean = false;
+  private _editDataLoading: boolean = false; // true during getReceiptData load — skip recalc
 
 
 
@@ -259,7 +261,11 @@ export class NewReceiptComponent implements OnInit {
 
     private route: Router, private _activatedRoute: ActivatedRoute, private _financeService: FinanceService,
 
-    private _dataService: DatasharingService, private _masterService: MastermoduleService
+    private _dataService: DatasharingService, private _masterService: MastermoduleService,
+
+    @Optional() private dialogRef: MatDialogRef<NewReceiptComponent>,
+
+    @Optional() @Inject(MAT_DIALOG_DATA) public dialogData: { id: number } | null
 
   ) {
 
@@ -523,16 +529,16 @@ export class NewReceiptComponent implements OnInit {
 
     }
 
-
-
-
-
-
+    // Detect dialog mode
+    if (this.dialogData && this.dialogData.id) {
+      this.isDialogMode = true;
+    }
 
     this.getUserAccessRights(this.currentUser, 'Receipts').subscribe(() => {
-
-
-
+      if (this.isDialogMode && this.dialogData?.id) {
+        this.getReceiptData(this.dialogData.id);
+        return;
+      }
       this._activatedRoute.queryParams.subscribe((params) => {
 
 
@@ -574,8 +580,7 @@ export class NewReceiptComponent implements OnInit {
 
 
     this.receiptID = id;
-
-
+    this._editDataLoading = true; // Prevent recalculation during data load
 
     forkJoin({
 
@@ -754,6 +759,17 @@ export class NewReceiptComponent implements OnInit {
 
         this.changeReceiptType(data.receipt.ReceiptType);
 
+        // Edit mode: set the receipt-type-specific amount field to show gross ReceiptAmount
+        // DB stores ReceiptAmount = ServiceAmount + TaxAmount (gross)
+        const netAmt = data.receipt.ReceiptAmount;
+        if (data.receipt.ReceiptType?.toString() === '1') {
+          this.frm.patchValue({ ChequeAmount: netAmt });
+        } else if (data.receipt.ReceiptType?.toString() === '2') {
+          this.frm.patchValue({ CashAmount: netAmt });
+        } else if (data.receipt.ReceiptType?.toString() === '5') {
+          this.frm.patchValue({ ibgAmount: netAmt });
+        }
+
 
 
         this.branchChange(data.receipt.Branch);
@@ -768,6 +784,8 @@ export class NewReceiptComponent implements OnInit {
         if (Array.isArray(data.receipt.details) && data.receipt.details.length > 0) {
 
           this.showInvoiceTable = true;
+          // Force isAdjustment=true so the invoice table *ngIf renders in edit mode
+          this.isAdjustment = true;
 
         }
 
@@ -809,7 +827,13 @@ export class NewReceiptComponent implements OnInit {
 
         }
 
+        // Data load complete — allow recalculation when user edits fields
+        this._editDataLoading = false;
 
+        // Set amountWithGST display from DB-stored values
+        // ReceiptAmount in DB = gross (ServiceAmount + GST), so display it directly
+        const storedReceipt = parseFloat(String(data.receipt.ReceiptAmount)) || 0;
+        this.amountWithGST  = storedReceipt.toFixed(2);
 
       },
 
@@ -959,26 +983,18 @@ export class NewReceiptComponent implements OnInit {
 
   isCheckboxDisabled(): boolean {
 
+    // Edit mode: always enable checkboxes
+    if (this.receiptID > 0) {
+      return false;
+    }
 
+    const chequeAmount  = +this.frm.get('ChequeAmount')?.value  || 0;
+    const cashAmount    = +this.frm.get('CashAmount')?.value    || 0;
+    const ibgAmount     = +this.frm.get('ibgAmount')?.value     || 0;
+    const receiptAmount = +this.frm.get('ReceiptAmount')?.value || 0;
 
-    const ibgAmount = +this.frm.get('ibgAmount')?.value || 0;
-
-
-
-    const chequeAmount = +this.frm.get('ChequeAmount')?.value || 0;
-
-
-
-
-
-
-
-    // Disable checkbox if both amounts are missing or zero
-
-
-
-    return ibgAmount === 0 && chequeAmount === 0;
-
+    // Enable checkbox when any payment amount is entered
+    return chequeAmount === 0 && cashAmount === 0 && ibgAmount === 0 && receiptAmount === 0;
 
 
   }
@@ -1532,17 +1548,50 @@ export class NewReceiptComponent implements OnInit {
   }
 
   private applyClientTds(client: any): void {
-    // TDS: apply only when TDSApplicable is true
+    // Edit mode: use DB-stored % if already set (non-zero)
+    // If DB has 0 (old records saved before TDS/GST was added), fall through to client master
+    if (this.receiptID > 0) {
+      const dbTax = Number(this.frm.get('TaxPercentage')?.value) || 0;
+      const dbHQ  = Number(this.frm.get('HQPercentage')?.value)  || 0;
+      if (dbTax > 0 || dbHQ > 0) {
+        return; // DB has valid values — keep them, no recalculation needed
+      }
+      // DB values are 0 (old record) — apply from client master and recalculate
+      const isTdsApplicable = client?.TDSApplicable === true || client?.TDSApplicable === 1;
+      const tdsPercentage = isTdsApplicable ? Number(client.TDSPercentage) || 0 : 0;
+      const isGstApplicable = client?.GSTApplicable === true || client?.GSTApplicable === 1;
+      const gstPercentage = isGstApplicable ? Number(client.GSTPercentage) || 0 : 0;
+
+      this.frm.get('HQPercentage')?.setValue(tdsPercentage);
+      this.frm.get('TaxPercentage')?.setValue(gstPercentage);
+
+      // Recalculate using net ServiceAmount (total_invoice_amount) as the base
+      // because ReceiptAmount in DB is gross (service + GST)
+      const netBase = parseFloat(String(this.frm.get('total_invoice_amount')?.value).replace(/,/g, '')) || 0;
+      const taxAmt = netBase * gstPercentage / 100;
+      const hqAmt  = netBase * tdsPercentage / 100;
+      const branchAmt = netBase - hqAmt;
+
+      this.frm.get('TaxAmount')?.setValue(taxAmt.toFixed(2));
+      this.frm.get('HQAmount')?.setValue(hqAmt.toFixed(2));
+      this.frm.get('BranchCollection')?.setValue(branchAmt.toFixed(2));
+      this.amountWithGST = (netBase + taxAmt).toFixed(2);
+      return;
+    }
+
+    // New Receipt mode — apply from client master
     const isTdsApplicable = client?.TDSApplicable === true || client?.TDSApplicable === 1;
     const tdsPercentage = isTdsApplicable ? Number(client.TDSPercentage) || 0 : 0;
 
-    // GST: independent of TDS — apply whenever GSTApplicable is true on the client
     const isGstApplicable = client?.GSTApplicable === true || client?.GSTApplicable === 1;
     const gstPercentage = isGstApplicable ? Number(client.GSTPercentage) || 0 : 0;
 
     this.frm.get('HQPercentage')?.setValue(tdsPercentage);
     this.frm.get('TaxPercentage')?.setValue(gstPercentage);
-    this.calculate();
+
+    if (!this._editDataLoading) {
+      this.calculate();
+    }
   }
 
 
@@ -1609,103 +1658,70 @@ export class NewReceiptComponent implements OnInit {
 
   changeReceiptType(value: string): void {
 
+    this.receiptTypeID = value?.toString();
 
-
-    this.receiptTypeID = value;
-
-
-
-
-
-
+    // Edit mode: only update receiptTypeID for display, don't reset amounts or recalculate
+    // DB-stored TaxAmount/HQAmount/BranchCollection are already correct
+    if (this.receiptID > 0) {
+      // Just clear validators for unused fields
+      if (value?.toString() === '1') {
+        this.frm.get('CashAmount')?.clearValidators();
+        this.frm.get('ibgAmount')?.clearValidators();
+        this.frm.get('CashAmount')?.updateValueAndValidity();
+        this.frm.get('ibgAmount')?.updateValueAndValidity();
+      } else if (value?.toString() === '2') {
+        this.frm.get('ChequeAmount')?.clearValidators();
+        this.frm.get('ibgAmount')?.clearValidators();
+        this.frm.get('ChequeAmount')?.updateValueAndValidity();
+        this.frm.get('ibgAmount')?.updateValueAndValidity();
+      } else if (value?.toString() === '5') {
+        this.frm.get('ChequeAmount')?.clearValidators();
+        this.frm.get('CashAmount')?.clearValidators();
+        this.frm.get('ChequeAmount')?.updateValueAndValidity();
+        this.frm.get('CashAmount')?.updateValueAndValidity();
+      }
+      return; // Skip amount copy and recalculation in edit mode
+    }
 
     const amount = this.frm.get("ReceiptAmount")?.value || 0;
 
-
-
-
-
-
-
     this.frm.patchValue({
-
-
 
       ChequeAmount: 0,
 
-
-
       CashAmount: 0,
-
-
 
       ibgAmount: 0
 
-
-
     });
-
-
-
-
-
-
 
     // Use if-else in place of switch
 
-
-
     if (value?.toString() === '1') { // Cheque
-
-
 
       this.frm.patchValue({ ChequeAmount: amount });
 
-
-
       this.frm.get('CashAmount')?.clearValidators(); // Clear validators
 
-
-
       this.frm.get('ibgAmount')?.clearValidators(); // Clear validators
-
-
 
       this.frm.get('CashAmount')?.updateValueAndValidity();
 
-
-
       this.frm.get('ibgAmount')?.updateValueAndValidity();
-
-
 
     } else if (value?.toString() === '2') { // Cash
 
-
-
       this.frm.patchValue({ CashAmount: amount });
-
-
 
       this.frm.get('ChequeAmount')?.clearValidators(); // Clear validators
 
-
-
       this.frm.get('ibgAmount')?.clearValidators(); // Clear validators
-
-
 
       this.frm.get('ChequeAmount')?.updateValueAndValidity();
 
-
-
       this.frm.get('ibgAmount')?.updateValueAndValidity();
 
-
-
     } else if (value?.toString() === '5') { // IBG
-
-
 
       this.frm.patchValue({ ibgAmount: amount });
 
@@ -1766,7 +1782,12 @@ export class NewReceiptComponent implements OnInit {
 
     }
 
-    this.frm.get("total_invoice_amount")?.setValue(total.toFixed(2));
+    this.frm.get("total_invoice_amount")?.setValue(isNaN(total) ? '0.00' : total.toFixed(2));
+
+    // During edit data load: skip cash/balance recalculation — stored DB values are correct
+    if (this._editDataLoading) {
+      return;
+    }
 
 
 
@@ -1792,25 +1813,13 @@ export class NewReceiptComponent implements OnInit {
 
     if (receiptTypeID.toString() == "1") {
 
-
-
-      const chequeAmount = this.frm.get("ChequeAmount")?.value;
-
-
-
-      cash = chequeAmount ? Number(chequeAmount) : 0;
-
-
+      const chequeVal = this.frm.get("ChequeAmount")?.value;
+      cash = parseFloat(String(chequeVal).replace(/,/g, '')) || 0;
 
     } else if (receiptTypeID.toString() == "2") {
 
-
-
-      const cashAmount = this.frm.get("CashAmount")?.value;
-
-
-
-      cash = cashAmount ? cashAmount : 0;
+      const cashVal = this.frm.get("CashAmount")?.value;
+      cash = parseFloat(String(cashVal).replace(/,/g, '')) || 0;
 
 
 
@@ -1824,19 +1833,14 @@ export class NewReceiptComponent implements OnInit {
 
       const cashAmount = this.frm.get("ibgAmount")?.value;
 
-
-
-      cash = cashAmount ? cashAmount : 0;
-
-
+      cash = parseFloat(String(cashAmount).replace(/,/g, '')) || 0;
 
     }
 
+    this.frm.get("ReceiptAmount")?.setValue(isNaN(cash) ? 0 : cash);
 
-
-    this.frm.get("ReceiptAmount")?.setValue(cash);
-
-    const balanceAmount = (total - cash).toFixed(2);
+    const balanceRaw = total - cash;
+    const balanceAmount = isNaN(balanceRaw) ? '0.00' : balanceRaw.toFixed(2);
 
     this.frm.get("balance_amount")?.setValue(balanceAmount);
 
@@ -1872,43 +1876,16 @@ export class NewReceiptComponent implements OnInit {
 
   calculate() {
 
+    this.taxPercentage  = Number(this.frm.get("TaxPercentage")?.value)  || 0;
+    this.hqPercentage   = Number(this.frm.get("HQPercentage")?.value)   || 0;
+    this.chequeAmount   = parseFloat(String(this.frm.get("ChequeAmount")?.value).replace(/,/g, ''))   || 0;
+    this.cashAmount     = parseFloat(String(this.frm.get("CashAmount")?.value).replace(/,/g, ''))     || 0;
+    this.ibgAmount      = parseFloat(String(this.frm.get("ibgAmount")?.value).replace(/,/g, ''))      || 0;
+    this.hqAmount       = parseFloat(String(this.frm.get("HQAmount")?.value).replace(/,/g, ''))       || 0;
+    this.branchAmount   = parseFloat(String(this.frm.get("BranchCollection")?.value).replace(/,/g, '')) || 0;
 
-
-    this.taxPercentage = Number(this.frm.get("TaxPercentage")?.value);
-
-
-
-    this.hqPercentage = Number(this.frm.get("HQPercentage")?.value);
-
-
-
-    this.chequeAmount = Number(this.frm.get("ChequeAmount")?.value);
-
-
-
-    this.cashAmount = Number(this.frm.get("CashAmount")?.value);
-
-
-
-    this.ibgAmount = Number(this.frm.get("ibgAmount")?.value);
-
-
-
-    this.taxAmount = Number(this.frm.get("TaxAmount")?.value);
-
-
-
-
-
-
-
-    this.hqAmount = Number(this.frm.get("HQAmount")?.value);
-
-
-
-    this.branchAmount = Number(this.frm.get("BranchCollection")?.value);
-
-
+    // TaxAmount: re-calculate from scratch instead of reading possibly-NaN stored value
+    this.taxAmount = 0;
 
     const receiptTypeID = this.receiptTypeID;
 
@@ -1966,16 +1943,10 @@ export class NewReceiptComponent implements OnInit {
 
 
     this.frm.get("TaxAmount")?.setValue(this.taxAmount.toFixed(2));
-
-
-
     this.frm.get("HQAmount")?.setValue(this.hqAmount.toFixed(2));
+    this.frm.get("BranchCollection")?.setValue(this.branchAmount.toFixed(2));
 
-
-
-    this.frm.get("BranchCollection")?.setValue(Math.round(this.branchAmount).toString());
-
-    // Amount + GST Total = base receipt amount + GST Amount (forward: Amount + Amount×GST%/100)
+    // Amount + GST Total
     let baseAmt = 0;
     if (receiptTypeID.toString() === "1") {
       baseAmt = this.chequeAmount;
@@ -1986,7 +1957,8 @@ export class NewReceiptComponent implements OnInit {
     } else if (this.isAdjustment) {
       baseAmt = Number(this.frm.get("ReceiptAmount")?.value) || 0;
     }
-    this.amountWithGST = (baseAmt + this.taxAmount).toFixed(2);
+    const gstTotal = baseAmt + (isNaN(this.taxAmount) ? 0 : this.taxAmount);
+    this.amountWithGST = isNaN(gstTotal) ? '0.00' : gstTotal.toFixed(2);
 
   }
 
@@ -2107,7 +2079,7 @@ export class NewReceiptComponent implements OnInit {
 
 
 
-      this.frm.get('BranchCollection')?.setValue(Math.round(branchAmount).toString());
+      this.frm.get('BranchCollection')?.setValue(branchAmount.toFixed(2));
 
 
 
@@ -2632,9 +2604,21 @@ export class NewReceiptComponent implements OnInit {
 
 
 
-    data['HQPercentage'] = data['HQPercentage'] == '' ? '0.00' : data['HQPercentage']
+    data['HQPercentage'] = data['HQPercentage'] == '' ? '0.00' : data['HQPercentage'];
 
+    // ChequeStatus: default 'N' (New) if not set — backend expects char, never send null/empty
+    if (!data['ChequeStatus'] || data['ChequeStatus'] === '' || data['ChequeStatus'] === '\0') {
+      data['ChequeStatus'] = 'N';
+    }
 
+    // ReceiptType must be integer for backend
+    data['ReceiptType'] = parseInt(data['ReceiptType'], 10) || 1;
+
+    // BankID must be integer/decimal for backend
+    data['BankID'] = data['BankID'] ? Number(data['BankID']) : 0;
+
+    // LastUpdatedBy: set current user
+    data['LastUpdatedBy'] = this.currentUser;
 
     console.log('data: ', data)
 
@@ -2669,25 +2653,12 @@ export class NewReceiptComponent implements OnInit {
 
 
           this.showMessage("Receipt Saved/Updated Successfully", 'success', 'Success Message');
-
-
-
-          if (this.receiptID > 0) {
-
-
-
-            this.route.navigate(['/report/finance/receipt-voucher-report'], { queryParams: { ASN: this.accShortName }, queryParamsHandling: 'merge' });
-
-
-
+          if (this.isDialogMode && this.dialogRef) {
+            this.dialogRef.close({ saved: true });
+          } else if (this.receiptID > 0) {
+            this.route.navigate(['/report/finance/receipt-voucher-report'], { queryParams: { id: this.receiptID, ASN: this.accShortName }, queryParamsHandling: 'merge' });
           } else {
-
-
-
             this.route.navigate(['/report/finance/receipt-voucher-report'], { queryParams: { id: receiptID, ASN: this.accShortName }, queryParamsHandling: 'merge' });
-
-
-
           }
 
 
@@ -2706,7 +2677,9 @@ export class NewReceiptComponent implements OnInit {
 
       error: (err) => {
 
-        this.showMessage('Error saving payment', 'error', 'Error Message');
+        const msg = err?.error?.message || err?.error || err?.message || 'Error saving payment';
+        console.error('SaveAndUpdateReceipt error:', err);
+        this.showMessage(typeof msg === 'string' ? msg : 'Error saving payment', 'error', 'Error Message');
 
       }
 
@@ -2777,10 +2750,7 @@ export class NewReceiptComponent implements OnInit {
 
 
               this.showMessage(`Receipt deleted successfully.`, 'success', 'Success Message');
-
-
-
-              this.route.navigate(['/finance/receipts/search-receipt']);
+              if (this.isDialogMode && this.dialogRef) { this.dialogRef.close({ deleted: true }); } else { this.route.navigate(['/finance/receipts/search-receipt']); }
 
 
 
@@ -2833,25 +2803,14 @@ export class NewReceiptComponent implements OnInit {
 
 
   cancelButtonClick() {
-
-
-
     this.frm.reset();
-
-
-
     this.receiptID = 0;
-
-
-
     this.accShortName = '';
-
-
-
-    this.route.navigate(['/finance/receipts/new-receipt']);
-
-
-
+    if (this.isDialogMode && this.dialogRef) {
+      this.dialogRef.close(null);
+    } else {
+      this.route.navigate(['/finance/receipts/new-receipt']);
+    }
   }
 
 

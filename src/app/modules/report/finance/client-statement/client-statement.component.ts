@@ -111,11 +111,16 @@ export class ClientStatementComponent implements OnInit {
   clkBtn(number: number) {
     this.reportPageName = number == 1 ? "ClientStatementReport.aspx?" : 'InvoiceCollectionTotalReportNoTax.aspx?';
     this.reportPageName += "LoginID=" + this.currentUser;
+    this.onSubmit();
   }
   onSubmit() {
     this.url = environment.baseReportUrl;
     this.url += this.currentUrl;
     this.errorMessage = '';
+
+    if (!this.reportPageName) {
+      this.reportPageName = "ClientStatementReport.aspx?LoginID=" + this.currentUser;
+    }
 
     if (this.frm.invalid) {
       return;

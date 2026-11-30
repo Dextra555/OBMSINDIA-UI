@@ -1,0 +1,10 @@
+﻿node : - Generating browser application bundles (phase: setup)...
+At line:1 char:1
++ node "node_modules/@angular/cli/bin/ng.js" build 
+--configuration prod ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~
+    + CategoryInfo          : NotSpecified: (- Generating br...h 
+   ase: setup)...:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 

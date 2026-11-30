@@ -22,7 +22,7 @@
       <div class="col-12">
         <mat-label class="mr-3"><strong>TDS Type</strong></mat-label>
         <mat-radio-group [value]="mode" (change)="onModeChange($event.value)" aria-label="TDS Report Mode">
-          <mat-radio-button value="in"      class="mr-4">In — Client TDS Received</mat-radio-button>
+          <mat-radio-button value="in"      class="mr-4">In — Client TDS Deducted</mat-radio-button>
           <mat-radio-button value="out"     class="mr-4">Out — Supplier TDS Deducted</mat-radio-button>
           <mat-radio-button value="payroll"            >Payroll — Employee TDS Deducted</mat-radio-button>
         </mat-radio-group>
@@ -159,6 +159,12 @@
           <ng-container matColumnDef="PaymentFrom">
             <th mat-header-cell *matHeaderCellDef>Payment From</th>
             <td mat-cell *matCellDef="let element">{{ element.PaymentFrom }}</td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <ng-container matColumnDef="TANNumber">
+            <th mat-header-cell *matHeaderCellDef>TAN Number</th>
+            <td mat-cell *matCellDef="let element">{{ element.TANNumber || '—' }}</td>
             <td mat-footer-cell *matFooterCellDef></td>
           </ng-container>
 

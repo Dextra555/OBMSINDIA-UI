@@ -58,6 +58,7 @@ export class NewSupplierComponent implements OnInit {
       IsTax: [false],
       GSTNo: ['', [Validators.pattern(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]{3}$/)]],
       PanNo: ['', [Validators.pattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/)]],
+      GSTPercentage: [null],
       IsTDS: [false],
       TDSPercentage: [null]
     });
@@ -113,6 +114,7 @@ export class NewSupplierComponent implements OnInit {
           IsTax: d.isTax ?? d.IsTax ?? false,
           GSTNo: d.gSTNo ?? d.gstNo ?? d.GSTNo ?? '',
           PanNo: d.panNo ?? d.PanNo ?? '',
+          GSTPercentage: d.gSTPercentage ?? d.gstPercentage ?? d.GSTPercentage ?? null,
           IsTDS: d.isTDS ?? d.IsTDS ?? false,
           TDSPercentage: d.tDSPercentage ?? d.tdsPercentage ?? d.TDSPercentage ?? null
         });
@@ -127,7 +129,7 @@ export class NewSupplierComponent implements OnInit {
       const panControl = this.frm.get('PanNo');
       if (checked) {
         gstControl?.setValidators([Validators.required, Validators.pattern(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]{3}$/)]);
-        panControl?.setValidators([Validators.required, Validators.pattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/)]);
+        panControl?.setValidators([Validators.pattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/)]);
       } else {
         gstControl?.setValidators([Validators.pattern(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]{3}$/)]);
         panControl?.setValidators([Validators.pattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/)]);

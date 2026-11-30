@@ -96,6 +96,7 @@ export class InvoiceComponent implements AfterViewInit {
 
   showLoadingSpinner: boolean = false;
   isEditMode: boolean = false;
+  gstPaidPeriodManuallyChanged: boolean = false;
 
 
 
@@ -134,6 +135,8 @@ export class InvoiceComponent implements AfterViewInit {
       ID: [0],
 
       invoice_period: [Validators.required],
+
+      gst_paid_period: [null],
 
       branch: ['', Validators.required],
 
@@ -342,7 +345,10 @@ export class InvoiceComponent implements AfterViewInit {
 
   }
 
-
+  onGstPaidPeriodChange() {
+    // User manually picked a date — stop auto-sync from invoice period
+    this.gstPaidPeriodManuallyChanged = true;
+  }
 
   getClients() {
 
@@ -359,6 +365,11 @@ export class InvoiceComponent implements AfterViewInit {
       this.frm.get('info')?.setValue("Being Charges for Security Services for the month of " + dateStr);
 
       this.frm.get('note')?.setValue("Being Charges for Security Services for the month of " + dateStr);
+
+      // Auto-fill GST Paid Period with Invoice Period (user can override manually)
+      if (!this.gstPaidPeriodManuallyChanged) {
+        this.frm.get("gst_paid_period")?.setValue(this.frm.get("invoice_period")?.value);
+      }
 
     }
 
@@ -492,6 +503,22 @@ export class InvoiceComponent implements AfterViewInit {
       this.frm.get("ID")?.setValue(d['invoice']?.ID ?? client?.ID);
 
       this.frm.get("invoice_no")?.setValue(this.agreement?.InvoiceNo);
+
+      // Restore GST Paid Period if previously saved
+
+      if (this.agreement?.GstPaidDate) {
+
+        this.frm.get("gst_paid_period")?.setValue(new Date(this.agreement.GstPaidDate));
+
+        this.gstPaidPeriodManuallyChanged = true;
+
+      } else {
+
+        this.frm.get("gst_paid_period")?.setValue(null);
+
+        this.gstPaidPeriodManuallyChanged = false;
+
+      }
 
       this.calculation();
 
@@ -801,6 +828,10 @@ export class InvoiceComponent implements AfterViewInit {
 
     data['InvoiceDate'] = this.returnDate(this.frm.get("invoice_period")?.value);
 
+    const rawGstPaidPeriod = this.frm.get("gst_paid_period")?.value;
+
+    data['GstPaidDate'] = rawGstPaidPeriod ? this.returnDate(rawGstPaidPeriod) : null;
+
     data['Subject'] = this.frm.get("info")?.value ?? "-";
 
     data['ServiceCharges'] = this.ServiceCharges;
@@ -858,6 +889,8 @@ export class InvoiceComponent implements AfterViewInit {
       this.details = [];
 
       this.isEditMode = false;
+
+      this.gstPaidPeriodManuallyChanged = false;
 
       this.setDatasource([]);
 
@@ -951,6 +984,8 @@ export class InvoiceComponent implements AfterViewInit {
       this.route.navigate(['/finance/invoice']);
 
       this.frm.reset();
+
+      this.gstPaidPeriodManuallyChanged = false;
 
       this.details = [];
 

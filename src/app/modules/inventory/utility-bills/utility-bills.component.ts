@@ -16,7 +16,8 @@ import { DatasharingService } from "../../../service/datasharing.service";
 import { UserAccessModel } from 'src/app/model/userAccesModel';
 import { MastermoduleService } from 'src/app/service/mastermodule.service';
 import { MatDatepickerInputEvent } from '@angular/material/datepicker';
-import { forkJoin } from 'rxjs';
+import { forkJoin, combineLatest } from 'rxjs';
+import { filter, take } from 'rxjs/operators';
 import { DialogConfirmationComponent } from 'src/app/components/dialog-confirmation/dialog-confirmation.component';
 
 export interface IItemDetails {
@@ -64,6 +65,10 @@ export class UtilityBillsComponent implements AfterViewInit {
   showLoadingSpinner: boolean = false;
   invoiceID = 0;
 
+  // ── Track whether the master lists (branch/supplier/category) have loaded ─
+  private _masterListsLoaded: boolean = false;
+  private _pendingResult: any = null;   // holds result if it arrived before lists
+
   // ── Selected supplier flags (set on supplierChange) ───────────────────────
   private _supplierIsGST: boolean = false;
   private _supplierIsTDS: boolean = false;
@@ -78,8 +83,8 @@ export class UtilityBillsComponent implements AfterViewInit {
 
   // ── Auto-detect intra/inter from branch state vs supplier state ────────────
   private detectTransactionType(): void {
-    const branchCode   = this.frm.get('Branch')?.value;
-    const supplierId   = this.frm.get('Supplier')?.value;
+    const branchCode = this.frm.get('Branch')?.value;
+    const supplierId = this.frm.get('Supplier')?.value;
 
     if (!branchCode || !supplierId) return;
 
@@ -91,7 +96,7 @@ export class UtilityBillsComponent implements AfterViewInit {
     const branchState   = (branch.State   ?? '').trim().toLowerCase();
     const supplierState = (supplier.State ?? '').trim().toLowerCase();
 
-    if (!branchState || !supplierState) return; // can't determine — leave as-is
+    if (!branchState || !supplierState) return;
 
     const txType = branchState === supplierState ? 'I' : 'E';
     this.frm.get('TransactionType')?.setValue(txType, { emitEvent: false });
@@ -232,59 +237,70 @@ export class UtilityBillsComponent implements AfterViewInit {
       this.returnResult = { ...result };
       this.invoiceID = result.ID;
 
-      this.frm.patchValue(this.returnResult);
-      this.frm.get('Supplier')?.setValue(result.Supplier.toString());
-      this.frm.get('ItemCategory')?.setValue(result.ItemCategory.toString());
-
-      // ── Restore supplier flags from the loaded list ──────────────────────
-      const supplier = this.supplierList.find(
-        (s: any) => s.Id?.toString() === result.Supplier?.toString()
-      );
-      this._supplierIsGST = supplier?.IsTax === true;
-      this._supplierIsTDS = supplier?.IsTDS === true;
-
-      // ── Restore transaction type ─────────────────────────────────────────
-      const txType = result.TransactionType ?? 'I';
-      this.frm.get('TransactionType')?.setValue(txType);
-
-      // ── Restore GST fields ───────────────────────────────────────────────
-      const igstAmt = result.IGSTAmount ?? 0;
-      const cgstAmt = result.CGSTAmount ?? 0;
-      const sgstAmt = result.SGSTAmount ?? 0;
-
-      if (txType === 'E') {
-        // Inter-state record
-        if (igstAmt === 0 && (result.GSTAmount ?? 0) > 0) {
-          // Legacy record (no IGST columns yet) — treat full GSTAmount as IGST
-          this.frm.get('IGSTPercentage')?.setValue(result.GSTPercentage ?? 0);
-          this.frm.get('IGSTAmount')?.setValue(result.GSTAmount ?? 0);
-        } else {
-          this.frm.get('IGSTPercentage')?.setValue(result.IGSTPercentage ?? 0);
-          this.frm.get('IGSTAmount')?.setValue(igstAmt);
-        }
-        this.frm.patchValue({ CGSTPercentage: 0, CGSTAmount: 0, SGSTPercentage: 0, SGSTAmount: 0 });
+      if (this._masterListsLoaded) {
+        // Lists already arrived — restore immediately
+        this._applyLoadedRecord(result);
       } else {
-        // Intra-state record
-        if (cgstAmt === 0 && sgstAmt === 0 && (result.GSTAmount ?? 0) > 0) {
-          // Legacy record — split old GSTAmount 50/50
-          const half    = parseFloat(((result.GSTAmount ?? 0) / 2).toFixed(2));
-          const halfPct = parseFloat(((result.GSTPercentage ?? 0) / 2).toFixed(2));
-          this.frm.patchValue({ CGSTPercentage: halfPct, CGSTAmount: half,
-                                 SGSTPercentage: halfPct, SGSTAmount: half });
-        } else {
-          this.frm.patchValue({
-            CGSTPercentage: result.CGSTPercentage ?? 0, CGSTAmount: cgstAmt,
-            SGSTPercentage: result.SGSTPercentage ?? 0, SGSTAmount: sgstAmt,
-          });
-        }
-        this.frm.patchValue({ IGSTPercentage: 0, IGSTAmount: 0 });
+        // Lists not yet arrived — park result and restore once they arrive
+        this._pendingResult = result;
       }
-
-      this.frm.get('TDSPercentage')?.setValue(result.TDSPercentage ?? 0);
-      this.frm.get('TDSAmount')?.setValue(result.TDSAmount ?? 0);
-
-      this.categoryChange();
     });
+  }
+
+  /** Called after both getSelectedInvoice result AND master lists are available. */
+  private _applyLoadedRecord(result: any): void {
+    this.frm.patchValue(this.returnResult);
+    this.frm.get('Supplier')?.setValue(result.Supplier.toString());
+    this.frm.get('ItemCategory')?.setValue(result.ItemCategory.toString());
+
+    // ── Restore supplier flags from the now-loaded list ──────────────────
+    const supplier = this.supplierList.find(
+      (s: any) => s.Id?.toString() === result.Supplier?.toString()
+    );
+    this._supplierIsGST = supplier?.IsTax === true;
+    this._supplierIsTDS = supplier?.IsTDS === true;
+
+    // ── Restore transaction type exactly as saved — never auto-detect on load
+    const txType = result.TransactionType ?? 'I';
+    this.frm.get('TransactionType')?.setValue(txType, { emitEvent: false });
+
+    // ── Restore GST fields ───────────────────────────────────────────────
+    const igstAmt = result.IGSTAmount ?? 0;
+    const cgstAmt = result.CGSTAmount ?? 0;
+    const sgstAmt = result.SGSTAmount ?? 0;
+
+    if (txType === 'E') {
+      // Inter-state record
+      if (igstAmt === 0 && (result.GSTAmount ?? 0) > 0) {
+        // Legacy record — treat full GSTAmount as IGST
+        this.frm.get('IGSTPercentage')?.setValue(result.GSTPercentage ?? 0);
+        this.frm.get('IGSTAmount')?.setValue(result.GSTAmount ?? 0);
+      } else {
+        this.frm.get('IGSTPercentage')?.setValue(result.IGSTPercentage ?? 0);
+        this.frm.get('IGSTAmount')?.setValue(igstAmt);
+      }
+      this.frm.patchValue({ CGSTPercentage: 0, CGSTAmount: 0, SGSTPercentage: 0, SGSTAmount: 0 }, { emitEvent: false });
+    } else {
+      // Intra-state record
+      if (cgstAmt === 0 && sgstAmt === 0 && (result.GSTAmount ?? 0) > 0) {
+        // Legacy record — split old GSTAmount 50/50
+        const half    = parseFloat(((result.GSTAmount ?? 0) / 2).toFixed(2));
+        const halfPct = parseFloat(((result.GSTPercentage ?? 0) / 2).toFixed(2));
+        this.frm.patchValue({ CGSTPercentage: halfPct, CGSTAmount: half,
+                               SGSTPercentage: halfPct, SGSTAmount: half });
+      } else {
+        this.frm.patchValue({
+          CGSTPercentage: result.CGSTPercentage ?? 0, CGSTAmount: cgstAmt,
+          SGSTPercentage: result.SGSTPercentage ?? 0, SGSTAmount: sgstAmt,
+        });
+      }
+      this.frm.patchValue({ IGSTPercentage: 0, IGSTAmount: 0 }, { emitEvent: false });
+    }
+
+    this.frm.get('TDSPercentage')?.setValue(result.TDSPercentage ?? 0);
+    this.frm.get('TDSAmount')?.setValue(result.TDSAmount ?? 0);
+
+    this.categoryChange();
   }
 
   onInvoiceDateSelected(event: any): void {
@@ -336,9 +352,17 @@ export class UtilityBillsComponent implements AfterViewInit {
               this.supplierList = d['supplierList'];
               this.categoryList = d['categoryList'];
 
-              // If a record was already loaded (edit mode) before the supplier list
-              // arrived, apply the supplier flags now.
-              if (this.returnResult) {
+              // Mark lists as ready
+              this._masterListsLoaded = true;
+
+              // If getSelectedInvoice() already fired before lists arrived,
+              // apply the record now — this is the guaranteed-correct path.
+              if (this._pendingResult) {
+                this._applyLoadedRecord(this._pendingResult);
+                this._pendingResult = null;
+              } else if (this.returnResult) {
+                // Lists arrived after applyLoadedRecord already ran —
+                // just re-apply supplier flags & TransactionType to be safe.
                 const supplierId = this.frm.get('Supplier')?.value;
                 const s = this.supplierList.find(
                   (x: any) => x.Id?.toString() === supplierId?.toString()
@@ -347,6 +371,8 @@ export class UtilityBillsComponent implements AfterViewInit {
                   this._supplierIsGST = s.IsTax === true;
                   this._supplierIsTDS = s.IsTDS === true;
                 }
+                const savedTxType = this.returnResult['TransactionType'] ?? 'I';
+                this.frm.get('TransactionType')?.setValue(savedTxType, { emitEvent: false });
               }
             });
             this.hideLoadingSpinner();

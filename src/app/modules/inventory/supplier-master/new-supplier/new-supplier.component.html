@@ -148,12 +148,19 @@
                         <mat-label>PAN No</mat-label>
                         <input type="text" formControlName="PanNo" matInput placeholder="Ex: ABCDE1234F"
                             autocomplete="off" style="text-transform: uppercase;">
-                        <mat-error *ngIf="frm.get('PanNo')?.hasError('required')">
-                            PAN No required
-                        </mat-error>
                         <mat-error *ngIf="frm.get('PanNo')?.hasError('pattern')">
                             Invalid PAN No &nbsp;<strong>Format: ABCDE1234F</strong>
                         </mat-error>
+                    </mat-form-field>
+                </div>
+                <div class="col-12 col-sm-12 col-md-4 col-lg-4">
+                    <mat-form-field appearance="outline">
+                        <mat-label>GST Percentage (%)</mat-label>
+                        <input type="number" formControlName="GSTPercentage" matInput placeholder="Ex: 18"
+                            autocomplete="off" min="0" max="100">
+                        <mat-hint>
+                            IGST → full % &nbsp;|&nbsp; CGST+SGST → split half-half
+                        </mat-hint>
                     </mat-form-field>
                 </div>
             </div>
