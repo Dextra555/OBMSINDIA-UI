@@ -830,10 +830,9 @@ export class NewReceiptComponent implements OnInit {
         // Data load complete — allow recalculation when user edits fields
         this._editDataLoading = false;
 
-        // Set amountWithGST display from DB-stored values
-        // ReceiptAmount in DB = gross (ServiceAmount + GST), so display it directly
+        // Set amountWithGST display from DB-stored values — rounded to nearest integer
         const storedReceipt = parseFloat(String(data.receipt.ReceiptAmount)) || 0;
-        this.amountWithGST  = storedReceipt.toFixed(2);
+        this.amountWithGST  = Math.round(storedReceipt).toFixed(2);
 
       },
 
@@ -1570,12 +1569,14 @@ export class NewReceiptComponent implements OnInit {
       const netBase = parseFloat(String(this.frm.get('total_invoice_amount')?.value).replace(/,/g, '')) || 0;
       const taxAmt = netBase * gstPercentage / 100;
       const hqAmt  = netBase * tdsPercentage / 100;
-      const branchAmt = netBase - hqAmt;
+      // Amount+GST rounded, then Branch Collection = round(Amount+GST) - TDS
+      const amtWithGstRounded = Math.round(netBase + taxAmt);
+      const branchAmt = amtWithGstRounded - hqAmt;
 
       this.frm.get('TaxAmount')?.setValue(taxAmt.toFixed(2));
       this.frm.get('HQAmount')?.setValue(hqAmt.toFixed(2));
       this.frm.get('BranchCollection')?.setValue(branchAmt.toFixed(2));
-      this.amountWithGST = (netBase + taxAmt).toFixed(2);
+      this.amountWithGST = amtWithGstRounded.toFixed(2);
       return;
     }
 
@@ -1899,54 +1900,32 @@ export class NewReceiptComponent implements OnInit {
       const receiptAmount = Number(this.frm.get("ReceiptAmount")?.value) || 0;
 
       // GST: use Client Master GST% (set by applyClientTds on client selection)
-      // taxPercentage is already set from Client Master via TaxPercentage form control
       this.taxAmount = receiptAmount * this.taxPercentage / 100;
 
       // TDS is on ServiceAmount (receiptAmount)
       this.hqAmount = receiptAmount * (this.hqPercentage / 100);
 
-      // Branch Collection = Amount + GST - TDS
-      this.branchAmount = receiptAmount + this.taxAmount - this.hqAmount;
     } else if (receiptTypeID.toString() === "1") {
 
       // Forward GST: GST Amount = Amount × GST% / 100  (amount is GST-exclusive)
       this.taxAmount = this.chequeAmount * this.taxPercentage / 100;
-
       this.hqAmount = this.chequeAmount * (this.hqPercentage / 100);
-
-      this.branchAmount = this.chequeAmount - this.taxAmount - this.hqAmount;
 
     } else if (receiptTypeID.toString() === "2") {
 
       // Forward GST: GST Amount = Amount × GST% / 100
       this.taxAmount = this.cashAmount * this.taxPercentage / 100;
-
       this.hqAmount = this.cashAmount * (this.hqPercentage / 100);
-
-      this.branchAmount = this.cashAmount - this.taxAmount - this.hqAmount;
 
     } else if (receiptTypeID.toString() === "5") {
 
       // Forward GST: GST Amount = Amount × GST% / 100
       this.taxAmount = this.ibgAmount * this.taxPercentage / 100;
-
       this.hqAmount = this.ibgAmount * (this.hqPercentage / 100);
-
-      this.branchAmount = this.ibgAmount - this.taxAmount - this.hqAmount;
 
     }
 
-
-
-
-
-
-
-    this.frm.get("TaxAmount")?.setValue(this.taxAmount.toFixed(2));
-    this.frm.get("HQAmount")?.setValue(this.hqAmount.toFixed(2));
-    this.frm.get("BranchCollection")?.setValue(this.branchAmount.toFixed(2));
-
-    // Amount + GST Total
+    // Amount + GST Total — rounded to nearest integer
     let baseAmt = 0;
     if (receiptTypeID.toString() === "1") {
       baseAmt = this.chequeAmount;
@@ -1958,7 +1937,15 @@ export class NewReceiptComponent implements OnInit {
       baseAmt = Number(this.frm.get("ReceiptAmount")?.value) || 0;
     }
     const gstTotal = baseAmt + (isNaN(this.taxAmount) ? 0 : this.taxAmount);
-    this.amountWithGST = isNaN(gstTotal) ? '0.00' : gstTotal.toFixed(2);
+    const gstTotalRounded = Math.round(isNaN(gstTotal) ? 0 : gstTotal);
+    this.amountWithGST = gstTotalRounded.toFixed(2);
+
+    // Branch Collection = Amount+GST (rounded) - TDS
+    this.branchAmount = gstTotalRounded - (isNaN(this.hqAmount) ? 0 : this.hqAmount);
+
+    this.frm.get("TaxAmount")?.setValue(this.taxAmount.toFixed(2));
+    this.frm.get("HQAmount")?.setValue(this.hqAmount.toFixed(2));
+    this.frm.get("BranchCollection")?.setValue(this.branchAmount.toFixed(2));
 
   }
 
@@ -2304,7 +2291,7 @@ export class NewReceiptComponent implements OnInit {
     // ReceiptAmount = ServiceAmount + TaxAmount (gross including GST)
     const _serviceAmt = Number(this.frm.get('ReceiptAmount')?.value) || 0;
     const _taxAmt     = Number(this.frm.get('TaxAmount')?.value)     || 0;
-    data['ReceiptAmount'] = parseFloat((_serviceAmt + _taxAmt).toFixed(2));
+    data['ReceiptAmount'] = Math.round(_serviceAmt + _taxAmt);
 
 
 
