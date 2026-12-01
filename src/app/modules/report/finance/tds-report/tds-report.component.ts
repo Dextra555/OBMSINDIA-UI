@@ -196,6 +196,150 @@ export class TdsReportComponent implements OnInit {
     this.totalPayrollTDS = this.dataSource.reduce((s, r) => s + (Number(r.TDS)      || 0), 0);
   }
 
+  // ── Print Modal ─────────────────────────────────────────────────────────────
+  showPrintModal: boolean = false;
+
+  printMeta = {
+    pan:           '',
+    name:          'FREIGHT WATCH G SECURITY SERVICES (INDIA) PRIVATE LIMITED',
+    address:       'NO 597/B1 1FLOOR, PRECISION PLAZA, ANNA SALAI, CHENNAI, TAMIL NADU 600018',
+    financialYear: '',
+    startDate:     null as any,
+    endDate:       null as any,
+  };
+
+  printGroupsIn:  Array<{ paymentFrom: string; tan: string; totalAmount: number; totalTDS: number; rows: any[] }> = [];
+  printGroupsOut: Array<{ supplierName: string; totalAmount: number; totalTDS: number; rows: any[] }> = [];
+
+  onPrint() {
+    if (!this.dataSource?.length) { return; }
+
+    // Build meta
+    this.printMeta.startDate     = this.frm.get('StartDate')?.value;
+    this.printMeta.endDate       = this.frm.get('EndDate')?.value;
+    this.printMeta.financialYear = this.buildFinancialYear(this.printMeta.startDate);
+
+    // Build grouped data for IN mode
+    if (this.mode === 'in') {
+      const map = new Map<string, typeof this.printGroupsIn[0]>();
+      for (const r of this.dataSource) {
+        const key = r.PaymentFrom || 'Unknown';
+        if (!map.has(key)) {
+          map.set(key, { paymentFrom: key, tan: r.TANNumber || '', totalAmount: 0, totalTDS: 0, rows: [] });
+        }
+        const g = map.get(key)!;
+        g.rows.push(r);
+        g.totalAmount += Number(r.ReceiptAmount) || 0;
+        g.totalTDS    += Number(r.HQAmount)      || 0;
+      }
+      this.printGroupsIn = Array.from(map.values());
+    }
+
+    // Build grouped data for OUT mode
+    if (this.mode === 'out') {
+      const map = new Map<string, typeof this.printGroupsOut[0]>();
+      for (const r of this.dataSource) {
+        const key = r.SupplierName || 'Unknown';
+        if (!map.has(key)) {
+          map.set(key, { supplierName: key, totalAmount: 0, totalTDS: 0, rows: [] });
+        }
+        const g = map.get(key)!;
+        g.rows.push(r);
+        g.totalAmount += Number(r.Total)     || 0;
+        g.totalTDS    += Number(r.TDSAmount) || 0;
+      }
+      this.printGroupsOut = Array.from(map.values());
+    }
+
+    this.showPrintModal = true;
+    document.body.style.overflow = 'hidden';
+  }
+
+  doPrint() {
+    const el = document.getElementById('tds-print-area');
+    if (!el) { return; }
+
+    const content = el.querySelector('.ats-page') as HTMLElement;
+    if (!content) { return; }
+
+    const printWin = window.open('', '_blank', 'width=1100,height=800');
+    if (!printWin) { return; }
+
+    printWin.document.write(`
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8"/>
+        <title>Annual Tax Statement</title>
+        <style>
+          * { box-sizing: border-box; margin: 0; padding: 0; }
+          body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #000; padding: 10mm 12mm; }
+
+          .ats-main-title {
+            text-align: center; font-size: 15px; font-weight: 700;
+            letter-spacing: 0.5px; margin-bottom: 10px; text-decoration: underline;
+          }
+
+          .ats-header-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; border: 1px solid #aaa; }
+          .ats-header-table td { padding: 4px 8px; border: 1px solid #aaa; vertical-align: top; }
+          .ats-hl { background: #e8e8e8; font-weight: 600; white-space: nowrap; font-size: 10.5px; }
+          .ats-hv { font-size: 11px; }
+
+          .ats-note { font-size: 10.5px; margin: 6px 0 4px 0; font-weight: 600; }
+
+          .ats-group-header-table { width: 100%; border-collapse: collapse; margin-top: 10px; border: 1.5px solid #333; }
+          .ats-group-header-table td { padding: 4px 8px; border: 1px solid #888; }
+          .ats-gh-sno { background: #c8daf5; font-weight: 700; font-size: 13px; text-align: center; vertical-align: middle; width: 36px; }
+          .ats-gh-label { background: #dce9fb; font-weight: 600; font-size: 10px; }
+          .ats-gh-value { background: #f4f8ff; font-size: 11px; }
+
+          .ats-detail-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; border: 1px solid #aaa; }
+          .ats-detail-table th { background: #e0e0e0; font-size: 10px; font-weight: 600; padding: 4px 6px; border: 1px solid #aaa; text-align: left; }
+          .ats-detail-table td { font-size: 10.5px; padding: 3px 6px; border: 1px solid #ccc; }
+          .ats-detail-table tbody tr:nth-child(even) td { background: #fafafa; }
+          .ats-detail-table tfoot td { background: #e8e8e8; font-weight: 600; border-top: 2px solid #555; }
+
+          .ats-grand-total-table { width: 100%; border-collapse: collapse; margin-top: 6px; border: 1.5px solid #333; }
+          .ats-grand-total-table td { padding: 5px 8px; border: 1px solid #888; background: #d6e4f7; font-size: 11px; }
+
+          .ats-footer-note { font-size: 9.5px; color: #555; margin-top: 14px; border-top: 1px dashed #aaa; padding-top: 6px; }
+
+          .text-right { text-align: right !important; }
+
+          @media print {
+            @page { margin: 10mm; }
+          }
+        </style>
+      </head>
+      <body>
+        ${content.innerHTML}
+      </body>
+      </html>
+    `);
+
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => {
+      printWin.print();
+      printWin.close();
+    }, 500);
+  }
+
+  closePrintModal() {
+    this.showPrintModal = false;
+    document.body.style.overflow = '';
+  }
+
+  private buildFinancialYear(date: any): string {
+    if (!date) { return ''; }
+    const d = new Date(date);
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1; // 1-indexed
+    // FY starts April: if month >= 4 it is FY y–y+1, else FY y-1–y
+    if (m >= 4) { return `${y}-${String(y + 1).slice(-2)}`; }
+    return `${y - 1}-${String(y).slice(-2)}`;
+  }
+
   // ── Export ──────────────────────────────────────────────────────────────────
   exportToExcel() {
     if (!this.dataSource?.length) { return; }
@@ -251,8 +395,6 @@ export class TdsReportComponent implements OnInit {
     XLSX.utils.book_append_sheet(wb, ws, sheetName);
     XLSX.writeFile(wb, fileName);
   }
-
-  onPrint() { window.print(); }
 
   // ── Utilities ───────────────────────────────────────────────────────────────
   returnDate(date?: any): string {

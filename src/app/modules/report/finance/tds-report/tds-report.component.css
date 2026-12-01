@@ -75,3 +75,240 @@
     display: none !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PRINT MODAL — backdrop + container
+════════════════════════════════════════════════════════════════════════════ */
+.tds-print-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 9999;
+}
+
+.tds-print-modal {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 94vw;
+  max-width: 1080px;
+  height: calc(100vh - 70px);
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+  z-index: 10000;
+  padding: 0;
+}
+
+/* ── Action bar (close / print buttons) ──────────────────────────────────── */
+.tds-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: #343a40;
+  border-bottom: 2px solid #495057;
+  border-radius: 6px 6px 0 0;
+  position: sticky;
+  top: 0;
+  z-index: 10001;
+}
+
+.tds-modal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.3px;
+}
+
+.tds-modal-actions .btn {
+  min-width: 90px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 16px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ANNUAL TAX STATEMENT — page body
+════════════════════════════════════════════════════════════════════════════ */
+.ats-page {
+  padding: 24px 28px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  color: #000;
+}
+
+.ats-main-title {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+  text-decoration: underline;
+}
+
+/* ── Header info table ───────────────────────────────────────────────────── */
+.ats-header-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 8px;
+  border: 1px solid #aaa;
+}
+
+.ats-header-table td {
+  padding: 4px 8px;
+  border: 1px solid #aaa;
+  vertical-align: top;
+}
+
+.ats-hl {
+  background: #e8e8e8;
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: 10.5px;
+}
+
+.ats-hv {
+  font-size: 11px;
+}
+
+/* ── Section note ────────────────────────────────────────────────────────── */
+.ats-note {
+  font-size: 10.5px;
+  margin: 6px 0 4px 0;
+  font-weight: 600;
+}
+
+/* ── Group header (deductor summary row) ─────────────────────────────────── */
+.ats-group-header-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  border: 1.5px solid #333;
+}
+
+.ats-group-header-table td {
+  padding: 4px 8px;
+  border: 1px solid #888;
+}
+
+.ats-gh-sno {
+  background: #c8daf5;
+  font-weight: 700;
+  font-size: 13px;
+  text-align: center;
+  vertical-align: middle;
+  width: 36px;
+}
+
+.ats-gh-label {
+  background: #dce9fb;
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.ats-gh-value {
+  background: #f4f8ff;
+  font-size: 11px;
+}
+
+/* ── Detail rows table ───────────────────────────────────────────────────── */
+.ats-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 4px;
+  border: 1px solid #aaa;
+}
+
+.ats-detail-table th {
+  background: #e0e0e0;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 6px;
+  border: 1px solid #aaa;
+  text-align: left;
+}
+
+.ats-detail-table td {
+  font-size: 10.5px;
+  padding: 3px 6px;
+  border: 1px solid #ccc;
+}
+
+.ats-detail-table tbody tr:nth-child(even) td {
+  background: #fafafa;
+}
+
+.ats-detail-table tfoot td {
+  background: #e8e8e8;
+  font-weight: 600;
+  border-top: 2px solid #555;
+}
+
+/* ── Grand total bar ─────────────────────────────────────────────────────── */
+.ats-grand-total-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+  border: 1.5px solid #333;
+}
+
+.ats-grand-total-table td {
+  padding: 5px 8px;
+  border: 1px solid #888;
+  background: #d6e4f7;
+  font-size: 11px;
+}
+
+/* ── Footer note ─────────────────────────────────────────────────────────── */
+.ats-footer-note {
+  font-size: 9.5px;
+  color: #555;
+  margin-top: 14px;
+  border-top: 1px dashed #aaa;
+  padding-top: 6px;
+}
+
+.text-right {
+  text-align: right !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PRINT MEDIA — only the modal content prints; everything else is hidden
+════════════════════════════════════════════════════════════════════════════ */
+@media print {
+  /* Hide the entire app */
+  body > * {
+    display: none !important;
+  }
+
+  /* Show only the modal */
+  .tds-print-modal {
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Hide the action bar */
+  .no-print,
+  .tds-modal-actions {
+    display: none !important;
+  }
+
+  .ats-page {
+    padding: 10mm 12mm;
+  }
+
+  .tds-print-modal-backdrop {
+    display: none !important;
+  }
+}

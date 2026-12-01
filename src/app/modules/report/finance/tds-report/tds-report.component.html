@@ -363,3 +363,244 @@
     <span class="loader"></span>
   </div>
 </div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     PRINT PREVIEW MODAL — Annual Tax Statement
+════════════════════════════════════════════════════════════════════════ -->
+<div class="tds-print-modal-backdrop" *ngIf="showPrintModal" (click)="closePrintModal()"></div>
+
+<div class="tds-print-modal" *ngIf="showPrintModal" id="tds-print-area">
+
+  <!-- Modal action bar (hidden during actual print) -->
+  <div class="tds-modal-actions no-print">
+    <span class="tds-modal-title">Print Preview — Annual Tax Statement</span>
+    <div>
+      <button class="btn btn-sm wlt-c-furg-btn-primary mr-2" (click)="doPrint()">
+        <i class="fas fa-print"></i> Print
+      </button>
+      <button class="btn btn-sm wlt-c-furg-btn-gray" (click)="closePrintModal()">
+        <i class="fas fa-times"></i> Close
+      </button>
+    </div>
+  </div>
+
+  <!-- ── Report Body ──────────────────────────────────────────────────── -->
+  <div class="ats-page">
+
+    <!-- Header -->
+    <div class="ats-main-title">Annual Tax Statement</div>
+
+    <table class="ats-header-table">
+      <tr>
+        <td class="ats-hl" style="width:30%">Permanent Account Number (PAN)</td>
+        <td class="ats-hv" colspan="3">{{ printMeta.pan || '—' }}</td>
+      </tr>
+      <tr>
+        <td class="ats-hl">Name of Assessee</td>
+        <td class="ats-hv" style="width:30%">{{ printMeta.name }}</td>
+        <td class="ats-hl" style="width:20%">Current Status of PAN</td>
+        <td class="ats-hv">Active</td>
+      </tr>
+      <tr>
+        <td class="ats-hl">Address of Assessee</td>
+        <td class="ats-hv" colspan="3">{{ printMeta.address }}</td>
+      </tr>
+      <tr>
+        <td class="ats-hl">Financial Year</td>
+        <td class="ats-hv">{{ printMeta.financialYear }}</td>
+        <td class="ats-hl">Date Range</td>
+        <td class="ats-hv">{{ printMeta.startDate | date:'dd-MMM-yyyy' }} to {{ printMeta.endDate | date:'dd-MMM-yyyy' }}</td>
+      </tr>
+    </table>
+
+    <p class="ats-note">
+      PART-I - Details of Tax Deducted at Source &nbsp;&nbsp;
+      <em style="font-size:10px;">(All amount values are in INR)</em>
+    </p>
+
+    <!-- ── IN MODE ───────────────────────────────────────────────────── -->
+    <ng-container *ngIf="mode === 'in'">
+      <ng-container *ngFor="let group of printGroupsIn; let gi = index">
+        <table class="ats-group-header-table">
+          <tr>
+            <td class="ats-gh-sno" rowspan="2">{{ gi + 1 }}</td>
+            <td class="ats-gh-label">Name of Deductor</td>
+            <td class="ats-gh-label">TAN of Deductor</td>
+            <td class="ats-gh-label text-right">Total Amount Paid / Credited</td>
+            <td class="ats-gh-label text-right">Total Tax Deducted</td>
+            <td class="ats-gh-label text-right">Total TDS Deposited</td>
+          </tr>
+          <tr>
+            <td class="ats-gh-value"><strong>{{ group.paymentFrom }}</strong></td>
+            <td class="ats-gh-value">{{ group.tan || '—' }}</td>
+            <td class="ats-gh-value text-right">{{ group.totalAmount | number:'1.2-2' }}</td>
+            <td class="ats-gh-value text-right">{{ group.totalTDS | number:'1.2-2' }}</td>
+            <td class="ats-gh-value text-right">{{ group.totalTDS | number:'1.2-2' }}</td>
+          </tr>
+        </table>
+
+        <table class="ats-detail-table">
+          <thead>
+            <tr>
+              <th>Sr.No.</th>
+              <th>Section</th>
+              <th>Transaction Date</th>
+              <th>Voucher No</th>
+              <th>Branch</th>
+              <th>Remarks **</th>
+              <th class="text-right">Amount Paid / Credited</th>
+              <th class="text-right">Tax Deducted ##</th>
+              <th class="text-right">TDS Deposited</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of group.rows; let ri = index">
+              <td>{{ ri + 1 }}</td>
+              <td>194C</td>
+              <td>{{ row.ReceiptDate | date:'dd-MMM-yyyy' }}</td>
+              <td>{{ row.VoucherNo }}</td>
+              <td>{{ row.Branch }}</td>
+              <td>—</td>
+              <td class="text-right">{{ row.ReceiptAmount | number:'1.2-2' }}</td>
+              <td class="text-right">{{ row.HQAmount | number:'1.2-2' }}</td>
+              <td class="text-right">{{ row.HQAmount | number:'1.2-2' }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6" class="text-right"><strong>Total</strong></td>
+              <td class="text-right"><strong>{{ group.totalAmount | number:'1.2-2' }}</strong></td>
+              <td class="text-right"><strong>{{ group.totalTDS | number:'1.2-2' }}</strong></td>
+              <td class="text-right"><strong>{{ group.totalTDS | number:'1.2-2' }}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </ng-container>
+
+      <!-- Grand Total -->
+      <table class="ats-grand-total-table">
+        <tr>
+          <td style="width:55%"><strong>Grand Total</strong></td>
+          <td class="text-right" style="width:15%"><strong>{{ totalReceiptAmount | number:'1.2-2' }}</strong></td>
+          <td class="text-right" style="width:15%"><strong>{{ totalHQAmount | number:'1.2-2' }}</strong></td>
+          <td class="text-right" style="width:15%"><strong>{{ totalHQAmount | number:'1.2-2' }}</strong></td>
+        </tr>
+      </table>
+    </ng-container>
+
+    <!-- ── OUT MODE ──────────────────────────────────────────────────── -->
+    <ng-container *ngIf="mode === 'out'">
+      <ng-container *ngFor="let group of printGroupsOut; let gi = index">
+        <table class="ats-group-header-table">
+          <tr>
+            <td class="ats-gh-sno" rowspan="2">{{ gi + 1 }}</td>
+            <td class="ats-gh-label">Name of Supplier (Deductee)</td>
+            <td class="ats-gh-label text-right">Total Invoice Amount</td>
+            <td class="ats-gh-label text-right">Total TDS Deducted</td>
+            <td class="ats-gh-label text-right">Total TDS Deposited</td>
+          </tr>
+          <tr>
+            <td class="ats-gh-value"><strong>{{ group.supplierName }}</strong></td>
+            <td class="ats-gh-value text-right">{{ group.totalAmount | number:'1.2-2' }}</td>
+            <td class="ats-gh-value text-right">{{ group.totalTDS | number:'1.2-2' }}</td>
+            <td class="ats-gh-value text-right">{{ group.totalTDS | number:'1.2-2' }}</td>
+          </tr>
+        </table>
+
+        <table class="ats-detail-table">
+          <thead>
+            <tr>
+              <th>Sr.No.</th>
+              <th>Section</th>
+              <th>Invoice Date</th>
+              <th>Invoice No</th>
+              <th>Branch</th>
+              <th class="text-right">Invoice Amount</th>
+              <th class="text-right">TDS %</th>
+              <th class="text-right">Tax Deducted ##</th>
+              <th class="text-right">TDS Deposited</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of group.rows; let ri = index">
+              <td>{{ ri + 1 }}</td>
+              <td>194C</td>
+              <td>{{ row.InvoiceDate | date:'dd-MMM-yyyy' }}</td>
+              <td>{{ row.InvoiceNo }}</td>
+              <td>{{ row.Branch }}</td>
+              <td class="text-right">{{ row.Total | number:'1.2-2' }}</td>
+              <td class="text-right">{{ row.TDSPercentage }}</td>
+              <td class="text-right">{{ row.TDSAmount | number:'1.2-2' }}</td>
+              <td class="text-right">{{ row.TDSAmount | number:'1.2-2' }}</td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5" class="text-right"><strong>Total</strong></td>
+              <td class="text-right"><strong>{{ group.totalAmount | number:'1.2-2' }}</strong></td>
+              <td></td>
+              <td class="text-right"><strong>{{ group.totalTDS | number:'1.2-2' }}</strong></td>
+              <td class="text-right"><strong>{{ group.totalTDS | number:'1.2-2' }}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </ng-container>
+
+      <table class="ats-grand-total-table">
+        <tr>
+          <td style="width:55%"><strong>Grand Total</strong></td>
+          <td class="text-right" style="width:15%"><strong>{{ totalInvoiceTotal | number:'1.2-2' }}</strong></td>
+          <td class="text-right" style="width:15%"><strong>{{ totalOutTDS | number:'1.2-2' }}</strong></td>
+          <td class="text-right" style="width:15%"><strong>{{ totalOutTDS | number:'1.2-2' }}</strong></td>
+        </tr>
+      </table>
+    </ng-container>
+
+    <!-- ── PAYROLL MODE ──────────────────────────────────────────────── -->
+    <ng-container *ngIf="mode === 'payroll'">
+      <table class="ats-detail-table">
+        <thead>
+          <tr>
+            <th>Sr.No.</th>
+            <th>Section</th>
+            <th>Salary Month</th>
+            <th>Emp Code</th>
+            <th>Employee Name</th>
+            <th>Branch</th>
+            <th class="text-right">Gross Pay</th>
+            <th class="text-right">Tax Deducted</th>
+            <th class="text-right">TDS Deposited</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let row of dataSource; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td>192B</td>
+            <td>{{ row.Period | date:'MMM-yyyy' }}</td>
+            <td>{{ row.EmpCode }}</td>
+            <td>{{ row.EmpName }}</td>
+            <td>{{ row.Branch }}</td>
+            <td class="text-right">{{ row.GrossPay | number:'1.2-2' }}</td>
+            <td class="text-right">{{ row.TDS | number:'1.2-2' }}</td>
+            <td class="text-right">{{ row.TDS | number:'1.2-2' }}</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="6"><strong>Grand Total</strong></td>
+            <td class="text-right"><strong>{{ totalGrossPay | number:'1.2-2' }}</strong></td>
+            <td class="text-right"><strong>{{ totalPayrollTDS | number:'1.2-2' }}</strong></td>
+            <td class="text-right"><strong>{{ totalPayrollTDS | number:'1.2-2' }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </ng-container>
+
+    <!-- Footer note -->
+    <p class="ats-footer-note">
+      * Above data is as per system records. &nbsp;
+      * This is a computer generated statement.
+    </p>
+
+  </div><!-- /.ats-page -->
+</div><!-- /.tds-print-modal -->

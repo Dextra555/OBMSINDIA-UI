@@ -21,20 +21,31 @@ currentUser: string = '';
         this._dataService.scrollToTop(); // Scroll to top on route change
       }
     });
-    this.currentUser = sessionStorage.getItem('username')!;
-    if (this.currentUser == 'null' || this.currentUser == undefined) {
+
+    const storedUser = sessionStorage.getItem('username');
+    if (storedUser && storedUser !== 'null') {
+      // Username already in sessionStorage — load report immediately
+      this.currentUser = storedUser;
+      this._activatedRoute.queryParams.subscribe((params) => {
+        const id = params['id'];
+        const asn = params['ASN'];
+        if (id && asn) {
+          this.printReportClick(id, asn);
+        }
+      });
+    } else {
+      // Username not yet in sessionStorage — wait for it, then load report
       this._dataService.getUsername().subscribe((username) => {
         this.currentUser = username;
+        this._activatedRoute.queryParams.subscribe((params) => {
+          const id = params['id'];
+          const asn = params['ASN'];
+          if (id && asn) {
+            this.printReportClick(id, asn);
+          }
+        });
       });
     }
-    this._activatedRoute.queryParams.subscribe((params) => {
-      const id = params['id'];
-      const asn = params['ASN'];
-
-      if (id  && asn) {
-        this.printReportClick(id, asn);
-      }
-    });
   }
   ngOnInit(): void {
   }
