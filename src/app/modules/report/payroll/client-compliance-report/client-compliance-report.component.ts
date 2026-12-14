@@ -84,6 +84,9 @@ export class ClientComplianceReportComponent implements OnInit {
       ClientCode: [''],
       Month: [new Date().getMonth() + 1, [Validators.required, Validators.min(1), Validators.max(12)]],
       Year: [new Date().getFullYear(), [Validators.required, Validators.min(2020), Validators.max(2030)]],
+      FromDate: [null],
+      ToDate: [null],
+      SalaryDate: [null],
       UnitName: [''],
       PrincipalEmployer: [''],
       ContractorName: [''],
@@ -448,9 +451,15 @@ export class ClientComplianceReportComponent implements OnInit {
       });
 
       const reportTypeLabel = this.formatReportType(this.selectedReportType).replace(/\s+/g, '_');
-      const month = this.complianceForm.value.Month || new Date().getMonth() + 1;
-      const year = this.complianceForm.value.Year || new Date().getFullYear();
-      const fileName = `${reportTypeLabel}_${year}_${String(month).padStart(2, '0')}.xlsx`;
+      const formVals = this.complianceForm.value;
+      let exportMonth: number = formVals.Month;
+      let exportYear: number = formVals.Year;
+      if (formVals.FromDate) {
+        const from = new Date(formVals.FromDate);
+        exportMonth = from.getMonth() + 1;
+        exportYear = from.getFullYear();
+      }
+      const fileName = `${reportTypeLabel}_${exportYear}_${String(exportMonth).padStart(2, '0')}.xlsx`;
       XLSX.writeFile(workbook, fileName);
     } catch (error) {
       console.error('Excel export failed', error);
@@ -564,9 +573,29 @@ export class ClientComplianceReportComponent implements OnInit {
     this.formXXVIIISlipTemplate = '';
     this.formXXVIIIMeta = {};
     const formValues = this.complianceForm.value;
-    const monthName = this.getMonthName(formValues.Month);
-    const year = formValues.Year;
-    const period = `${year}-${(formValues.Month as number).toString().padStart(2, '0')}`;
+
+    // If FromDate is set, derive Month/Year from it; otherwise fall back to the dropdowns.
+    let resolvedMonth: number = formValues.Month;
+    let resolvedYear: number = formValues.Year;
+    if (formValues.FromDate) {
+      const from = new Date(formValues.FromDate);
+      resolvedMonth = from.getMonth() + 1;
+      resolvedYear = from.getFullYear();
+    }
+
+    const monthName = this.getMonthName(resolvedMonth);
+    const year = resolvedYear;
+    const period = `${year}-${resolvedMonth.toString().padStart(2, '0')}`;
+
+    // Build FromDate / ToDate strings for payloads that need them
+    const fromDateStr = formValues.FromDate
+      ? new Date(formValues.FromDate).toISOString().split('T')[0]
+      : `${period}-01`;
+    const lastDay = new Date(resolvedYear, resolvedMonth, 0).getDate();
+    const toDateStr = formValues.ToDate
+      ? new Date(formValues.ToDate).toISOString().split('T')[0]
+      : `${period}-${lastDay.toString().padStart(2, '0')}`;
+
     const branchCode = formValues.BranchCode;
     const clientCode = formValues.ClientCode || '';
 
@@ -597,6 +626,11 @@ export class ClientComplianceReportComponent implements OnInit {
       branch: branchCode,
       client: clientCode,
       period,
+      fromDate: fromDateStr,
+      toDate: toDateStr,
+      salaryDate: formValues.SalaryDate
+        ? new Date(formValues.SalaryDate).toISOString().split('T')[0]
+        : '',
       unitName: formValues.UnitName || '',
       principalEmployer: formValues.PrincipalEmployer || '',
       contractorName: formValues.ContractorName || '',
@@ -652,13 +686,22 @@ export class ClientComplianceReportComponent implements OnInit {
           Client: resolvedClientName,
           ClientName: resolvedClientName,
           Period: apiMeta['Period'] || `${monthName} ${year}`,
-          SalaryDate: apiMeta['SalaryDate'] || `${monthName} ${year}`,
+          SalaryDate: formValues.SalaryDate
+            ? this.formatDDMMYYYY(new Date(formValues.SalaryDate))
+            : (apiMeta['SalaryDate'] || `${monthName} ${year}`),
+          WagePeriod: (() => {
+            const from = formValues.FromDate ? this.formatDDMMYYYY(new Date(formValues.FromDate)) : '';
+            const to = formValues.ToDate ? this.formatDDMMYYYY(new Date(formValues.ToDate)) : '';
+            if (from && to) return `From: ${from} To: ${to}`;
+            if (from) return `From: ${from}`;
+            return apiMeta['WagePeriod'] || `From: ${monthName} ${year}`;
+          })(),
           Year: year.toString(),
-          Month: (formValues.Month as number).toString(),
+          Month: resolvedMonth.toString(),
           MonthName: monthName,
           DateRange: period,
           GeneratedDate: new Date().toLocaleDateString('en-IN'),
-          ReportId: `RPT-${year}${String(formValues.Month).padStart(2, '0')}-${branchCode}`
+          ReportId: `RPT-${year}${String(resolvedMonth).padStart(2, '0')}-${branchCode}`
         };
 
         const html = this.renderReportHtml(reportType, baseTemplate, reportData, metaData);
@@ -852,7 +895,7 @@ export class ClientComplianceReportComponent implements OnInit {
       AccountNo:     row.AccountNo     || row.bankAccount   || 'NA',
       IFSCCode:      row.IFSCCode      || row.bankIfsc      || 'NA',
       DateJoined:    row.DateJoined    || row.dateJoined    || '',
-      WagePeriod:    row.WagePeriod    || row.wagePeriod    || meta?.Period || '',
+      WagePeriod:    meta?.WagePeriod  || row.WagePeriod    || row.wagePeriod    || meta?.Period || '',
       // Earnings from Commercial Breakdown
       Basic:         row.Basic         || row.basic         || 0,
       DA:            row.DA            || row.da            || 0,
@@ -883,7 +926,7 @@ export class ClientComplianceReportComponent implements OnInit {
       TotalDed:  row.TotalDed  || row.totalDeductions || 0,
       Net:       row.Net       || row.net       || 0,
       DaysWorked: row.DaysWorked || row.daysWorked || 0,
-      SalaryDate: row.SalaryDate || meta?.SalaryDate || ''
+      SalaryDate: meta?.SalaryDate || row.SalaryDate || ''
     }));
   }
 
@@ -926,7 +969,7 @@ export class ClientComplianceReportComponent implements OnInit {
       AccountNo:     row.AccountNo     || 'NA',
       IFSCCode:      row.IFSCCode      || 'NA',
       DateJoined:    row.DateJoined    || '',
-      WagePeriod:    row.WagePeriod    || meta?.Period || '',
+      WagePeriod:    meta?.WagePeriod  || row.WagePeriod    || meta?.Period || '',
       // ── Earnings ─────────────────────────────────────────────────────────
       Basic:         row.Basic      || 0,
       DA:            row.DA         || 0,
@@ -949,7 +992,7 @@ export class ClientComplianceReportComponent implements OnInit {
       Net:           row.Net        || 0,
       // ── Misc ─────────────────────────────────────────────────────────────
       DaysWorked:    row.DaysWorked || 0,
-      SalaryDate:    row.SalaryDate || meta?.SalaryDate || ''
+      SalaryDate:    meta?.SalaryDate || row.SalaryDate || ''
       // meta already spread above — no duplicate spread needed
     };
 
@@ -1251,6 +1294,14 @@ export class ClientComplianceReportComponent implements OnInit {
         return '';
     }
 
+  }
+
+  // Helper: format a Date object as DD/MM/YYYY
+  private formatDDMMYYYY(date: Date): string {
+    const d = String(date.getDate()).padStart(2, '0');
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const y = date.getFullYear();
+    return `${d}/${m}/${y}`;
   }
 
   private toPascalCase(value: string): string {

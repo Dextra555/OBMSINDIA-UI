@@ -751,6 +751,40 @@ export class PayrollModuleService {
     }).pipe(catchError(this.errorHandle));
   }
 
+  getRbiBankOTExport(dtSalaryPeriod: string, branch: string, employeeType: string, client: string = ''): Observable<any[]> {
+    const params = new HttpParams()
+      .set('dtSalaryPeriod', encodeURIComponent(dtSalaryPeriod))
+      .set('branch', encodeURIComponent(branch))
+      .set('employeeType', encodeURIComponent(employeeType))
+      .set('client', encodeURIComponent(client ?? ''));
+    return this.httpClient.get<any[]>(`${this.apiUrl}payroll/GetRbiBankOTExport`, { params })
+      .pipe(catchError(this.errorHandle));
+  }
+
+  getRbiBankOTExportTxt(dtSalaryPeriod: string, branch: string, employeeType: string, client: string = ''): Observable<Blob> {
+    const params = new HttpParams()
+      .set('dtSalaryPeriod', encodeURIComponent(dtSalaryPeriod))
+      .set('branch', encodeURIComponent(branch))
+      .set('employeeType', encodeURIComponent(employeeType))
+      .set('client', encodeURIComponent(client ?? ''));
+    return this.httpClient.get(`${this.apiUrl}payroll/GetRbiBankOTExportTxt`, {
+      params,
+      responseType: 'blob'
+    }).pipe(catchError(this.errorHandle));
+  }
+
+  getRbiBankOTExportCsv(dtSalaryPeriod: string, branch: string, employeeType: string, client: string = ''): Observable<Blob> {
+    const params = new HttpParams()
+      .set('dtSalaryPeriod', encodeURIComponent(dtSalaryPeriod))
+      .set('branch', encodeURIComponent(branch))
+      .set('employeeType', encodeURIComponent(employeeType))
+      .set('client', encodeURIComponent(client ?? ''));
+    return this.httpClient.get(`${this.apiUrl}payroll/GetRbiBankOTExportCsv`, {
+      params,
+      responseType: 'blob'
+    }).pipe(catchError(this.errorHandle));
+  }
+
   getRbiBankAdvanceExport(dtSalaryPeriod: string, branch: string, employeeType: string): Observable<any[]> {
     const params = new HttpParams()
       .set('dtSalaryPeriod', encodeURIComponent(dtSalaryPeriod))

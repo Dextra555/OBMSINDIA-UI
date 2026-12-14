@@ -141,7 +141,13 @@ export class PaySheetComponent implements OnInit {
   }
 
   clkBtn(number: number) {
-    this.reportPageName = "PaySheetReport" + (number == 0 ? "" : number) + ".aspx?"
+    if (number === 1) {
+      this.reportPageName = "Paysheetwithoutot.aspx?";
+    } else if (number === 2) {
+      this.reportPageName = "Paysheetot.aspx?";
+    } else {
+      this.reportPageName = "PaySheetReport.aspx?";
+    }
     this.reportPageName += "LoginID=" + this.currentUser;
   }
   handleErrors(error: string) {

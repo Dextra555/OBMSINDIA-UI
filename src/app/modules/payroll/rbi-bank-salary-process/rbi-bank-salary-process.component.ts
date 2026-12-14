@@ -32,6 +32,7 @@ export class RbiBankSalaryProcessComponent implements OnInit {
   showLoadingSpinner: boolean = false;
   userAccessModel!: UserAccessModel;
   dtPeriod!: string;
+  isOTMode: boolean = false;
   exportData: RbiBankSalaryExport[] = [];
   displayedColumns: string[] = ['beneficiaryCode', 'beneficiaryAccountNumber', 'transactionAmount', 'beneficiaryName', 'ifscCode', 'beneficiaryBankName'];
   dataSource: any;
@@ -140,6 +141,7 @@ export class RbiBankSalaryProcessComponent implements OnInit {
   }
 
   onSearchClick() {
+    this.isOTMode = false;
     const period = new Date(this.rbiBankSalaryForm.get('Period')?.value);
     this.dtPeriod = this.formatDate(
       new Date(period.getFullYear(), period.getMonth() + 1, 0)
@@ -156,15 +158,36 @@ export class RbiBankSalaryProcessComponent implements OnInit {
   getRbiBankSalaryExportData(dtSalaryPeriod: string, branch: string, employeeType: string, client: string = ''): void {
     this.showLoadingSpinner = true;
     this._payrollService.getRbiBankSalaryExport(dtSalaryPeriod, branch, employeeType, client).subscribe({
-      next: (data: any) => {
-        this.handleDataBinding(data);
-      },
+      next: (data: any) => { this.handleDataBinding(data); },
       error: (err: any) => {
         this.errorMessage = 'Error fetching data: ' + err.message;
         console.error(err);
         this.hideSpinner();
       }
     });
+  }
+
+  onOTSearchClick() {
+    this.isOTMode = true;
+    const period = new Date(this.rbiBankSalaryForm.get('Period')?.value);
+    this.dtPeriod = this.formatDate(
+      new Date(period.getFullYear(), period.getMonth() + 1, 0)
+    );
+    const branch = this.rbiBankSalaryForm.get('Branch')?.value;
+    const employeeType = this.rbiBankSalaryForm.get('EmployeeType')?.value;
+    const client = this.rbiBankSalaryForm.get('Client')?.value || '';
+
+    if (this.dtPeriod) {
+      this.showLoadingSpinner = true;
+      this._payrollService.getRbiBankOTExport(this.dtPeriod, branch, employeeType, client).subscribe({
+        next: (data: any) => { this.handleDataBinding(data); },
+        error: (err: any) => {
+          this.errorMessage = 'Error fetching OT data: ' + err.message;
+          console.error(err);
+          this.hideSpinner();
+        }
+      });
+    }
   }
 
   handleDataBinding(data: any) {
@@ -218,18 +241,23 @@ export class RbiBankSalaryProcessComponent implements OnInit {
     const branch = this.rbiBankSalaryForm.get('Branch')?.value || 'ALL';
     const employeeType = this.rbiBankSalaryForm.get('EmployeeType')?.value || 'ALL';
     const client = this.rbiBankSalaryForm.get('Client')?.value || '';
-    
-    this._payrollService.getRbiBankSalaryExportCsv(this.dtPeriod, branch, employeeType, client).subscribe({
+
+    const csvObs = this.isOTMode
+      ? this._payrollService.getRbiBankOTExportCsv(this.dtPeriod, branch, employeeType, client)
+      : this._payrollService.getRbiBankSalaryExportCsv(this.dtPeriod, branch, employeeType, client);
+
+    const prefix = this.isOTMode ? 'RBI_Bank_OT_Export' : 'RBI_Bank_Salary_Export';
+
+    csvObs.subscribe({
       next: (blob: Blob) => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `RBI_Bank_Salary_Export_${this.dtPeriod}_${branch}_${employeeType}.csv`;
+        a.download = `${prefix}_${this.dtPeriod}_${branch}_${employeeType}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
-        console.log('CSV exported successfully');
       },
       error: (err: any) => {
         console.error('Error exporting CSV:', err);
@@ -243,17 +271,22 @@ export class RbiBankSalaryProcessComponent implements OnInit {
     const employeeType = this.rbiBankSalaryForm.get('EmployeeType')?.value || 'ALL';
     const client = this.rbiBankSalaryForm.get('Client')?.value || '';
 
-    this._payrollService.getRbiBankSalaryExportTxt(this.dtPeriod, branch, employeeType, client).subscribe({
+    const txtObs = this.isOTMode
+      ? this._payrollService.getRbiBankOTExportTxt(this.dtPeriod, branch, employeeType, client)
+      : this._payrollService.getRbiBankSalaryExportTxt(this.dtPeriod, branch, employeeType, client);
+
+    const prefix = this.isOTMode ? 'RBI_Bank_OT_Export' : 'RBI_Bank_Salary_Export';
+
+    txtObs.subscribe({
       next: (blob: Blob) => {
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `RBI_Bank_Salary_Export_${this.dtPeriod}_${branch}_${employeeType}.txt`;
+        a.download = `${prefix}_${this.dtPeriod}_${branch}_${employeeType}.txt`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
-        console.log('Text file exported successfully');
       },
       error: (err: any) => {
         console.error('Error exporting text file:', err);
@@ -393,7 +426,8 @@ export class RbiBankSalaryProcessComponent implements OnInit {
     const workbook: XLSX.WorkBook = { Sheets: { 'RBI Bank Salary Export': worksheet }, SheetNames: ['RBI Bank Salary Export'] };
     
     // Generate filename with date
-    const fileName = `RBI_Bank_Salary_Export_${this.dtPeriod}.xlsx`;
+    const prefix = this.isOTMode ? 'RBI_Bank_OT_Export' : 'RBI_Bank_Salary_Export';
+    const fileName = `${prefix}_${this.dtPeriod}.xlsx`;
     
     // Download file
     XLSX.writeFile(workbook, fileName);
