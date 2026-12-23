@@ -830,9 +830,12 @@ export class NewReceiptComponent implements OnInit {
         // Data load complete — allow recalculation when user edits fields
         this._editDataLoading = false;
 
-        // Set amountWithGST display from DB-stored values — rounded to nearest integer
+        // Set amountWithGST display from DB-stored values
+        // If Adjustment Against Invoice → round to nearest integer; otherwise keep decimals
         const storedReceipt = parseFloat(String(data.receipt.ReceiptAmount)) || 0;
-        this.amountWithGST  = Math.round(storedReceipt).toFixed(2);
+        this.amountWithGST = data.receipt.IsInvoiceAdjustment
+          ? Math.round(storedReceipt).toFixed(2)
+          : storedReceipt.toFixed(2);
 
       },
 
@@ -1937,11 +1940,18 @@ export class NewReceiptComponent implements OnInit {
       baseAmt = Number(this.frm.get("ReceiptAmount")?.value) || 0;
     }
     const gstTotal = baseAmt + (isNaN(this.taxAmount) ? 0 : this.taxAmount);
-    const gstTotalRounded = Math.round(isNaN(gstTotal) ? 0 : gstTotal);
-    this.amountWithGST = gstTotalRounded.toFixed(2);
+    const safeGstTotal = isNaN(gstTotal) ? 0 : gstTotal;
 
-    // Branch Collection = Amount+GST (rounded) - TDS
-    this.branchAmount = gstTotalRounded - (isNaN(this.hqAmount) ? 0 : this.hqAmount);
+    // Adjustment Against Invoice ticked → round to nearest integer (e.g. 200415.00)
+    // Checkbox NOT ticked → keep full decimals (e.g. 200414.58)
+    if (this.isAdjustment) {
+      const gstTotalRounded = Math.round(safeGstTotal);
+      this.amountWithGST = gstTotalRounded.toFixed(2);
+      this.branchAmount = gstTotalRounded - (isNaN(this.hqAmount) ? 0 : this.hqAmount);
+    } else {
+      this.amountWithGST = safeGstTotal.toFixed(2);
+      this.branchAmount = safeGstTotal - (isNaN(this.hqAmount) ? 0 : this.hqAmount);
+    }
 
     this.frm.get("TaxAmount")?.setValue(this.taxAmount.toFixed(2));
     this.frm.get("HQAmount")?.setValue(this.hqAmount.toFixed(2));
@@ -2291,7 +2301,10 @@ export class NewReceiptComponent implements OnInit {
     // ReceiptAmount = ServiceAmount + TaxAmount (gross including GST)
     const _serviceAmt = Number(this.frm.get('ReceiptAmount')?.value) || 0;
     const _taxAmt     = Number(this.frm.get('TaxAmount')?.value)     || 0;
-    data['ReceiptAmount'] = Math.round(_serviceAmt + _taxAmt);
+    const _grossAmt   = _serviceAmt + _taxAmt;
+    // Adjustment Against Invoice ticked → round to nearest integer before saving
+    // Checkbox NOT ticked → save exact decimal amount as entered
+    data['ReceiptAmount'] = this.isAdjustment ? Math.round(_grossAmt) : parseFloat(_grossAmt.toFixed(2));
 
 
 

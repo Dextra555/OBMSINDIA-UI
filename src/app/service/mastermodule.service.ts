@@ -703,6 +703,11 @@ export class MastermoduleService {
       .pipe(catchError(this.errorHandle));
   }
 
+  getObmsusers(): Observable<any[]> {
+    return this.httpClient.get<any[]>(this.apiUrl + 'register/GetObmsusers')
+      .pipe(catchError(this.errorHandle));
+  }
+
   //to handle got any error from server response
   private errorHandle(error: HttpErrorResponse) {
     let errorMessage: string = '';

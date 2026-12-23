@@ -630,17 +630,13 @@ export class FinanceService {
 
 
   getPFStatement(request: any): Observable<any> {
-
-    return this.httpClient.post(`${this.apiUrl}PFReport/GetPFStatement`, request);
-
+    // INDIA-LIVE1 reference: endpoint corrected to ComplianceReport (matches LIVE API controller)
+    return this.httpClient.post(`${this.apiUrl}ComplianceReport/GetPFStatement`, request);
   }
 
-
-
   getESIWageReport(request: any): Observable<any> {
-
-    return this.httpClient.post(`${this.apiUrl}ESIWageReport/GetESIWageReport`, request);
-
+    // INDIA-LIVE1 reference: endpoint corrected to ComplianceReport (matches LIVE API controller)
+    return this.httpClient.post(`${this.apiUrl}ComplianceReport/GetESIStatement`, request);
   }
 
 
@@ -692,6 +688,53 @@ export class FinanceService {
 
 
   // 2∩╕ÅΓâú Creditor invoice payment list
+
+  // ── Inventory-linked payment sources (GRN / Asset Installment / Asset Maintenance) ──
+
+  /** GRNs eligible for payment for the given supplier (paymentId > 0 = edit mode). */
+  getGRNsForPayment(supplierID: number, paymentId: number = 0): Observable<any[]> {
+    const params = new HttpParams()
+      .set('supplierID', supplierID.toString())
+      .set('paymentId', paymentId.toString());
+    return this.httpClient.get<any[]>(
+      `${this.apiUrl}Finance/GetGRNsForPayment`,
+      { params }
+    ).pipe(catchError(this.errorHandle));
+  }
+
+  /** Asset installments eligible for payment for the given supplier. */
+  getAssetInstallmentsForPayment(supplierID: number, paymentId: number = 0, paymentDate?: string): Observable<any[]> {
+    let params = new HttpParams()
+      .set('supplierID', supplierID.toString())
+      .set('paymentId', paymentId.toString());
+    if (paymentDate) {
+      params = params.set('paymentDate', paymentDate);
+    }
+    return this.httpClient.get<any[]>(
+      `${this.apiUrl}Inventory/GetAssetInstallmentsForPayment`,
+      { params }
+    ).pipe(catchError(this.errorHandle));
+  }
+
+  /** Completed Asset Maintenance records (by vendor name) eligible for payment. */
+  getMaintenanceForPayment(vendorName: string, paymentId: number = 0): Observable<any[]> {
+    const params = new HttpParams()
+      .set('vendorName', vendorName)
+      .set('paymentId', paymentId.toString());
+    return this.httpClient.get<any[]>(
+      `${this.apiUrl}Inventory/GetMaintenanceForPayment`,
+      { params }
+    ).pipe(catchError(this.errorHandle));
+  }
+
+  /** Single Asset Maintenance record — used to pre-fill a payment from Asset Maintenance. */
+  getMaintenanceByIDForPayment(id: number): Observable<any> {
+    const params = new HttpParams().set('ID', id.toString());
+    return this.httpClient.get<any>(
+      `${this.apiUrl}Inventory/GetAssetMaintenanceByID`,
+      { params }
+    ).pipe(catchError(this.errorHandle));
+  }
 
   getCreditorInvoicePaymentList(userId: string, paymentId: number): Observable<any[]> {
 

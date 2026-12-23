@@ -209,6 +209,8 @@ import { PrintIndianInvoiceComponent } from './report/finance/print-indian-invoi
 import { SalesInvoiceCollectionReportComponent } from './report/finance/sales-invoice-collection-report/sales-invoice-collection-report.component';
 import { SalesInvoiceReportComponent } from './report/finance/sales-invoice-report/sales-invoice-report.component';
 import { UniformLoanReportComponent } from './payroll/employee-uniform-loan/uniform-loan-report/uniform-loan-report.component';
+import { SearchEmployeeUniformLoanComponent } from './payroll/employee-uniform-loan/search-employee-uniform-loan/search-employee-uniform-loan.component';
+import { UniformLoanStockLinkComponent } from './payroll/employee-uniform-loan/uniform-loan-stock-link/uniform-loan-stock-link.component';
 import { DailyAdvanceVoucherReportComponent } from './payroll/new-employee-daily-advance/daily-advance-voucher-report/daily-advance-voucher-report.component';
 import { LoanVoucherReportComponent } from './payroll/employee-loan/loan-voucher-report/loan-voucher-report.component';
 import { VoucherFilterReportComponent } from './payroll/voucher-filter-report/voucher-filter-report.component';
@@ -230,8 +232,142 @@ import { TdsReportComponent } from './report/finance/tds-report/tds-report.compo
 
 
 
+// Inventory components (from FWG-Malasiya)
+import {BrandMasterComponent} from "./inventory/brand-master/brand-master.component";
+import {NewBrandComponent} from "./inventory/brand-master/new-brand/new-brand.component";
+import {UOMMasterComponent} from "./inventory/uom-master/uom-master.component";
+import {NewUOMComponent} from "./inventory/uom-master/new-uom/new-uom.component";
+import {WarehouseMasterComponent} from "./inventory/warehouse-master/warehouse-master.component";
+import {NewWarehouseComponent} from "./inventory/warehouse-master/new-warehouse/new-warehouse.component";
+import { OpeningStockComponent } from "./inventory/opening-stock/opening-stock.component";
+import { NewOpeningStockComponent } from "./inventory/opening-stock/new-opening-stock/new-opening-stock.component";
+import { StockLedgerComponent } from "./inventory/stock-ledger/stock-ledger.component";
+import { PurchaseRequisitionComponent } from "./inventory/purchase-requisition/purchase-requisition.component";
+import { NewPRComponent } from "./inventory/purchase-requisition/new-pr/new-pr.component";
+import { PurchaseOrderComponent } from "./inventory/purchase-order/purchase-order.component";
+import { NewPOComponent } from "./inventory/purchase-order/new-po/new-po.component";
+import { GoodsReceiptComponent } from "./inventory/goods-receipt/goods-receipt.component";
+import { NewGRNComponent } from "./inventory/goods-receipt/new-grn/new-grn.component";
+import { GrnSerialEntryComponent } from "./inventory/goods-receipt/grn-serial-entry/grn-serial-entry.component";
+import { PurchaseReturnComponent } from "./inventory/purchase-return/purchase-return.component";
+import { NewReturnComponent } from "./inventory/purchase-return/new-return/new-return.component";
+import { StockIssueComponent } from "./inventory/stock-issue/stock-issue.component";
+import { NewStockIssueComponent } from "./inventory/stock-issue/new-stock-issue/new-stock-issue.component";
+import { StockIssueReturnComponent } from "./inventory/stock-issue-return/stock-issue-return.component";
+import { NewStockIssueReturnComponent } from "./inventory/stock-issue-return/new-stock-issue-return/new-stock-issue-return.component";
+import { StockTransferComponent } from "./inventory/stock-transfer/stock-transfer.component";
+import { NewStockTransferComponent } from "./inventory/stock-transfer/new-stock-transfer/new-stock-transfer.component";
+import { StockAdjustmentComponent } from "./inventory/stock-adjustment/stock-adjustment.component";
+import { NewStockAdjustmentComponent } from "./inventory/stock-adjustment/new-stock-adjustment/new-stock-adjustment.component";
+import { StockDamageLossComponent } from "./inventory/stock-damage-loss/stock-damage-loss.component";
+import { NewStockDamageLossComponent } from "./inventory/stock-damage-loss/new-stock-damage-loss/new-stock-damage-loss.component";
+import { EmployeeItemHoldingComponent } from "./inventory/employee-item-holding/employee-item-holding.component";
+import { StockBalanceSummaryComponent } from "./inventory/stock-balance-summary/stock-balance-summary.component";
+import { EmployeeIssueRegisterComponent } from "./inventory/employee-issue-register/employee-issue-register.component";
+import { AssetAllocationComponent } from "./inventory/asset-allocation/asset-allocation.component";
+import { AssetTransferComponent } from "./inventory/asset-transfer/asset-transfer.component";
+import { AssetReturnComponent } from "./inventory/asset-return/asset-return.component";
+import { AssetMaintenanceComponent } from "./inventory/asset-maintenance/asset-maintenance.component";
+import { AssetDamageComponent } from "./inventory/asset-damage/asset-damage.component";
+import { AssetDisposalComponent } from "./inventory/asset-disposal/asset-disposal.component";
+import { AssetMovementHistoryComponent } from "./inventory/asset-movement-history/asset-movement-history.component";
+import { AssetLocationComponent } from "./inventory/asset-location/asset-location.component";
+import { StockLedgerReportComponent } from './report/inventory/stock-ledger-report/stock-ledger-report.component';
+import { CurrentStockReportComponent } from './report/inventory/current-stock-report/current-stock-report.component';
+import { StockMovementReportComponent } from './report/inventory/stock-movement-report/stock-movement-report.component';
+import { StockInGRNReportComponent } from './report/inventory/stock-in-grn-report/stock-in-grn-report.component';
+import { StockIssueListReportComponent } from './report/inventory/stock-issue-list-report/stock-issue-list-report.component';
+import { ItemCategoryStockReportComponent } from './report/inventory/item-category-stock-report/item-category-stock-report.component';
+import { WarehouseStockReportComponent } from './report/inventory/warehouse-stock-report/warehouse-stock-report.component';
+import { SupplierPurchaseReportComponent } from './report/inventory/supplier-purchase-report/supplier-purchase-report.component';
+import { LowStockReportComponent } from './report/inventory/low-stock-report/low-stock-report.component';
+import { StockTransferReportComponent } from './report/inventory/stock-transfer-report/stock-transfer-report.component';
+import { StockAdjDamageLossReportComponent } from './report/inventory/stock-adj-damage-loss-report/stock-adj-damage-loss-report.component';
+import { PurchaseIssueReturnReportComponent } from './report/inventory/purchase-issue-return-report/purchase-issue-return-report.component';
+import { InventoryValuationReportComponent } from './report/inventory/inventory-valuation-report/inventory-valuation-report.component';
+import { BranchAssetReportComponent } from './report/inventory/branch-asset-report/branch-asset-report.component';
+import { AssetMovementReportComponent } from './report/inventory/asset-movement-report/asset-movement-report.component';
+import { BranchStockRequestComponent } from './inventory/branch-stock-request/branch-stock-request.component';
+import { NewBSRComponent } from './inventory/branch-stock-request/new-bsr/new-bsr.component';
+import { InventoryDashboardComponent } from './inventory/inventory-dashboard/inventory-dashboard.component';
+import { PendingActivityDialogComponent } from './inventory/inventory-dashboard/pending-activity-dialog/pending-activity-dialog.component';
+
+// Approvals & Notifications (from FWG-Malasiya)
+import { ApprovalSetupComponent } from './administration/approval-setup/approval-setup.component';
+import { PendingApprovalsComponent } from './administration/pending-approvals/pending-approvals.component';
+import { ApprovalHistoryComponent } from './administration/approval-history/approval-history.component';
+import { ApprovalHistoryDialogComponent } from './administration/approval-history-dialog/approval-history-dialog.component';
+import { NotificationListComponent } from './administration/notification-list/notification-list.component';
+import { ActiveUsersComponent } from './administration/active-users/active-users.component';
+
 @NgModule({
   declarations: [
+    // Approvals & Notifications (from FWG-Malasiya)
+    ApprovalSetupComponent,
+    PendingApprovalsComponent,
+    ApprovalHistoryComponent,
+    ApprovalHistoryDialogComponent,
+    NotificationListComponent,
+    ActiveUsersComponent,
+    // Inventory (from FWG-Malasiya)
+    BrandMasterComponent,
+    NewBrandComponent,
+    UOMMasterComponent,
+    NewUOMComponent,
+    WarehouseMasterComponent,
+    NewWarehouseComponent,
+    OpeningStockComponent,
+    NewOpeningStockComponent,
+    StockLedgerComponent,
+    PurchaseRequisitionComponent,
+    NewPRComponent,
+    PurchaseOrderComponent,
+    NewPOComponent,
+    GoodsReceiptComponent,
+    NewGRNComponent,
+    GrnSerialEntryComponent,
+    PurchaseReturnComponent,
+    NewReturnComponent,
+    StockIssueComponent,
+    NewStockIssueComponent,
+    StockIssueReturnComponent,
+    NewStockIssueReturnComponent,
+    StockTransferComponent,
+    NewStockTransferComponent,
+    StockAdjustmentComponent,
+    NewStockAdjustmentComponent,
+    StockDamageLossComponent,
+    NewStockDamageLossComponent,
+    EmployeeItemHoldingComponent,
+    StockBalanceSummaryComponent,
+    EmployeeIssueRegisterComponent,
+    AssetAllocationComponent,
+    AssetTransferComponent,
+    AssetReturnComponent,
+    AssetMaintenanceComponent,
+    AssetDamageComponent,
+    AssetDisposalComponent,
+    AssetMovementHistoryComponent,
+    AssetLocationComponent,
+    StockLedgerReportComponent,
+    CurrentStockReportComponent,
+    StockMovementReportComponent,
+    StockInGRNReportComponent,
+    StockIssueListReportComponent,
+    ItemCategoryStockReportComponent,
+    WarehouseStockReportComponent,
+    SupplierPurchaseReportComponent,
+    LowStockReportComponent,
+    StockTransferReportComponent,
+    StockAdjDamageLossReportComponent,
+    PurchaseIssueReturnReportComponent,
+    InventoryValuationReportComponent,
+    BranchAssetReportComponent,
+    AssetMovementReportComponent,
+    BranchStockRequestComponent,
+    NewBSRComponent,
+    InventoryDashboardComponent,
+    PendingActivityDialogComponent,
     PasswordChangeComponent,
     LoginComponent,
     DashboardComponent,
@@ -375,6 +511,8 @@ import { TdsReportComponent } from './report/finance/tds-report/tds-report.compo
     SalesInvoiceCollectionReportComponent,
     SalesInvoiceReportComponent,
     UniformLoanReportComponent,
+    SearchEmployeeUniformLoanComponent,
+    UniformLoanStockLinkComponent,
     DailyAdvanceVoucherReportComponent,
     LoanVoucherReportComponent,
     AccountingProfitAndLossComponent,

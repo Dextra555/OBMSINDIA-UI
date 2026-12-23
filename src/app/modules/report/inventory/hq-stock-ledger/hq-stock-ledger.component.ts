@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { environment } from "../../../../../environments/environment";
 import { DomSanitizer, SafeResourceUrl } from "@angular/platform-browser";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
@@ -20,14 +21,20 @@ export class HQStockLedgerComponent implements OnInit {
   branchList: any = [];
   itemList: any = [];
   currentUser: string = "";
+  userRole: string = '';
   errorMessage: string = '';
   warningMessage: string = '';
   showLoadingSpinner: boolean = false;
   userAccessModel!: UserAccessModel;
 
   constructor(public sanitizer: DomSanitizer, private _masterService: MastermoduleService, private service: InventoryService,
-    private fb: FormBuilder, private _dataService: DatasharingService) {
+    private fb: FormBuilder, private _dataService: DatasharingService,
+    private titleService: Title) {
     this.currentUser = sessionStorage.getItem('username')!;
+    const rawRole = sessionStorage.getItem('userrole');
+    if (rawRole == '1') { this.userRole = 'admin'; }
+    else if (rawRole == '2' || rawRole == 'true') { this.userRole = 'superadmin'; }
+    else { this.userRole = 'user'; }
     this.url += this.currentUrl;
     this.url += "LoginID=" + this.currentUser;
 
@@ -49,7 +56,12 @@ export class HQStockLedgerComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.titleService.setTitle('HQ Stock Ledger');
     this.currentUser = sessionStorage.getItem('username')!;
+    const rawRole = sessionStorage.getItem('userrole');
+    if (rawRole == '1') { this.userRole = 'admin'; }
+    else if (rawRole == '2' || rawRole == 'true') { this.userRole = 'superadmin'; }
+    else { this.userRole = 'user'; }
     if (this.currentUser == null || this.currentUser == undefined) {
       this._dataService.getUsername().subscribe((username) => {
         this.currentUser = username;
@@ -66,7 +78,7 @@ export class HQStockLedgerComponent implements OnInit {
           this.userAccessModel.deleteAccess = data.Delete;
           this.userAccessModel.updateAccess = data.Update;
           this.userAccessModel.createAccess = data.Create;
-          if (this.userAccessModel.readAccess === true || this.currentUser == 'superadmin') {
+          if (this.userAccessModel.readAccess === true || this.userRole == 'superadmin') {
             this.warningMessage = '';
             this.service.GetReportHQMaster().subscribe((d: any) => {
               this.itemList = d;
@@ -120,3 +132,4 @@ export class HQStockLedgerComponent implements OnInit {
 
   // StartDate=08-Jan-2024&EndDate=06-May-2024&ItemID=1&LoginId=superuser
 }
+

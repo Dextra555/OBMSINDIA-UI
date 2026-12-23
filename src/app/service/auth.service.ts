@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { jwtDecode } from 'jwt-decode';
+import { CommonService } from './common.service';
 
 @Injectable({
   providedIn: 'root'
@@ -10,7 +11,7 @@ export class AuthService {
   private inactivityTimer: any;
   private readonly timeoutDuration = 10 * 60 * 1000; // 3 minutes
 
-  constructor(private router: Router) {
+  constructor(private router: Router, private commonService: CommonService) {
     this.initializeActivityTracking();
   }
 
@@ -35,7 +36,18 @@ export class AuthService {
     return !!this.getToken();
   }
 
+  // Record logout in DB (fire-and-forget) — used by Active Users screen
+  recordLogout(): void {
+    const userName = sessionStorage.getItem('username');
+    if (userName) {
+      try {
+        this.commonService.recordLogout(userName).subscribe({ complete: () => {}, error: () => {} });
+      } catch { /* never block logout */ }
+    }
+  }
+
   logout(): void {
+    this.recordLogout();
     this.clearToken();
     this.stopInactivityTimer();
     this.router.navigate(['/login']);

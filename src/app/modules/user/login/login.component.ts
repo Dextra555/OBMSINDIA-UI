@@ -125,6 +125,9 @@ export class LoginComponent implements OnInit {
     data['Password'] = "";
     sessionStorage.setItem('currentUser', JSON.stringify(data));
     this.authService.setToken(response.token);
+
+    // Record this login in DB (fire-and-forget) — used by Active Users screen
+    this._commonService.recordLogin(response.Users.Name).subscribe();
     this._router.navigate(['/dashboard']);
     Swal.fire({
       toast: true,

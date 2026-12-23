@@ -1,4 +1,5 @@
-import { Component, OnInit } from '@angular/core';
+﻿import { Component, OnInit } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from "@angular/router";
@@ -20,12 +21,14 @@ export class NewCatergoryComponent implements OnInit {
   ID: any;
   userAccessModel!: UserAccessModel;
   currentUser: string = '';
+  userRole: string = '';
   warningMessage: string = '';
   errorMessage: string = '';
   showLoadingSpinner: boolean = false;
 
   constructor(private fb: FormBuilder, public dialog: MatDialog, private activatedRoute: ActivatedRoute, private service: InventoryService, private route: Router,
-    private _dataService: DatasharingService, private _masterService: MastermoduleService) {
+    private _dataService: DatasharingService, private _masterService: MastermoduleService,
+    private titleService: Title) {
     this.userAccessModel = {
       readAccess: false,
       updateAccess: false,
@@ -38,12 +41,36 @@ export class NewCatergoryComponent implements OnInit {
       AssetType: ['', Validators.required],
       Cat: ['', Validators.required],
       Name: ['', Validators.required],
+      ParentCategoryID: [0]
     })
+
+    this.loadParentCategories();
   }
 
+  parentCategories: any[] = [];
+  parentCatSearch = ''; filteredParentCategories: any[] = [];
+
+  loadParentCategories() {
+    this.service.getCategories().subscribe(
+      (d: any) => {
+        this.parentCategories = d.filter((c: any) => c.ID > 0);
+        this.filteredParentCategories = [...this.parentCategories];
+      },
+      (error) => this.handleErrors(error)
+    );
+  }
+
+  onParentCatOpen(opened: boolean) { if (opened) { this.parentCatSearch = ''; this.filteredParentCategories = [...this.parentCategories]; } }
+  onParentCatSearch(q: string) { this.parentCatSearch = q; const s = q.toLowerCase(); this.filteredParentCategories = this.parentCategories.filter(c => c.Name?.toLowerCase().includes(s)); }
+
   ngOnInit(): void {
+    this.titleService.setTitle('Category Master');
     this.ID = this.activatedRoute.snapshot.params['ID'];
     this.currentUser = sessionStorage.getItem('username')!;
+    const rawRole = sessionStorage.getItem('userrole');
+    if (rawRole == '1') { this.userRole = 'admin'; }
+    else if (rawRole == '2' || rawRole == 'true') { this.userRole = 'superadmin'; }
+    else { this.userRole = 'user'; }
     if (this.currentUser == 'null' || this.currentUser == undefined) {
       this._dataService.getUsername().subscribe((username) => {
         this.currentUser = username;
@@ -55,6 +82,7 @@ export class NewCatergoryComponent implements OnInit {
 
       this.service.getCategoryByID(this.ID).subscribe((d: any) => {
         this.frm.patchValue(d['Value']);
+        // ParentCategoryID is already included in the DTO response
       })
     }
   }
@@ -92,7 +120,7 @@ export class NewCatergoryComponent implements OnInit {
     this.ID = 0;
     this.isEdit = false;
     this.frm.reset();
-    this.route.navigate(['/inventory/category-master/new-category']);
+    this.route.navigate(['/inventory/category-master']);
   }
 
   private showMessage(message: string, icon: 'success' | 'warning' | 'info' | 'error' = 'info',
@@ -125,3 +153,4 @@ export class NewCatergoryComponent implements OnInit {
     this.showLoadingSpinner = false
   }
 }
+

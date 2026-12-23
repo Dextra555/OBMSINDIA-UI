@@ -1,0 +1,6 @@
+/* ── Inline "loading…" hint inside the Size dropdown label ──── */
+.sl-hint-loading {
+  font-size: 0.72rem;
+  color: #999999;
+  font-style: italic;
+}

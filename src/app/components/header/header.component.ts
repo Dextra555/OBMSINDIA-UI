@@ -41,9 +41,17 @@ export class HeaderComponent implements OnInit {
   }
   toggleSubmenu(menu: string) {
     this._dataService.setMenuName(menu);
-    this._router.navigate(['/dashboard']);
+    switch (menu) {
+      case 'inventory':
+        this._router.navigate(['/inventory/dashboard']);
+        break;
+      default:
+        this._router.navigate(['/dashboard']);
+        break;
+    }
   }
   logout() {
+    this.authService.recordLogout();
     this.authService.getManulLogout();
     this._router.navigate(['/login']);
   }

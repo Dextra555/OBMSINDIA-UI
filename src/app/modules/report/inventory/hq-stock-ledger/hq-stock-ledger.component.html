@@ -3,19 +3,18 @@
     <div class="row mb-2">
       <div class="col-12 col-sm-12 col-md-4 col-lg-4">
         <h1 class="mb-1">Report/HQ Stock Ledger</h1>
-      </div><!-- /.col -->
+      </div>
       <div class="col-12 col-sm-12 col-md-8 col-lg-8 my-1">
         <ol class="breadcrumb float-md-right">
-          <!--          <li class="breadcrumb-item"><a href="#">Master</a></li>-->
-          <li class="breadcrumb-item"><a href="#">Report</a></li>
+          <li class="breadcrumb-item"><a routerLink="/dashboard">Report</a></li>
           <li class="breadcrumb-item active">HQ Stock Ledger</li>
         </ol>
-      </div><!-- /.col -->
-    </div><!-- /.row -->
-  </div><!-- /.container-fluid -->
+      </div>
+    </div>
+  </div>
 </div>
 
-<mat-card>
+<mat-card class="report-card">
   <mat-card-content>
 
     <form [formGroup]="frm" (ngSubmit)="onSubmit()">

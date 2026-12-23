@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, ViewChild } from '@angular/core';
+﻿import { AfterViewInit, Component, ViewChild } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
@@ -37,6 +38,7 @@ export class MaterialIssueComponent implements AfterViewInit {
   dataSource = new MatTableDataSource<IItemDetails>();
   frm!: FormGroup
   currentUser: string = '';
+  userRole: string = '';
   branchList: any = [];
   categoryList: any = [];
   errorDescription: string = "";
@@ -50,7 +52,8 @@ export class MaterialIssueComponent implements AfterViewInit {
   warningMessage: string = '';
   errorMessage: string = '';
   showLoadingSpinner: boolean = false;
-  constructor(private fb: FormBuilder, public dialog: MatDialog, private _liveAnnouncer: LiveAnnouncer, private service: InventoryService, private _dataService: DatasharingService, private route: Router, private _masterService: MastermoduleService) {
+  constructor(private fb: FormBuilder, public dialog: MatDialog, private _liveAnnouncer: LiveAnnouncer, private service: InventoryService, private _dataService: DatasharingService, private route: Router, private _masterService: MastermoduleService,
+    private titleService: Title) {
     this.userAccessModel = {
       readAccess: false,
       updateAccess: false,
@@ -58,6 +61,10 @@ export class MaterialIssueComponent implements AfterViewInit {
       createAccess: false,
     }
     this.currentUser = sessionStorage.getItem('username')!;
+    const rawRole = sessionStorage.getItem('userrole');
+    if (rawRole == '1') { this.userRole = 'admin'; }
+    else if (rawRole == '2' || rawRole == 'true') { this.userRole = 'superadmin'; }
+    else { this.userRole = 'user'; }
     if (this.currentUser == 'null' || this.currentUser == undefined) {
       this._dataService.getUsername().subscribe((username) => {
         this.currentUser = username;
@@ -107,7 +114,7 @@ export class MaterialIssueComponent implements AfterViewInit {
           this.userAccessModel.updateAccess = data.Update;
           this.userAccessModel.createAccess = data.Create;
 
-          if (this.userAccessModel.readAccess === true || this.currentUser == 'superadmin') {
+          if (this.userAccessModel.readAccess === true || this.userRole == 'superadmin') {
             this.warningMessage = '';
             this.service.GetMaterialMasterList(this.currentUser).subscribe((d: any) => {
               this.branchList = d['branchList'];
@@ -343,4 +350,5 @@ export class MaterialIssueComponent implements AfterViewInit {
     this.showLoadingSpinner = false
   }
 }
+
 

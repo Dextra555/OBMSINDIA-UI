@@ -1,4 +1,5 @@
 import { AfterViewInit, Component, ViewChild } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatSort, Sort } from '@angular/material/sort';
@@ -11,6 +12,7 @@ import { MastermoduleService } from 'src/app/service/mastermodule.service';
 import { DialogConfirmationComponent } from 'src/app/components/dialog-confirmation/dialog-confirmation.component';
 import Swal from 'sweetalert2';
 import { Router } from '@angular/router';
+import { environment } from '../../../../environments/environment';
 
 export interface PeriodicElement {
   Sno: number;
@@ -42,6 +44,7 @@ export class RecepientMasterComponent implements AfterViewInit {
   sort!: MatSort;
   userAccessModel!: UserAccessModel;
   currentUser: string = '';
+  userRole: string = '';
   warningMessage: string = '';
   errorMessage: string = '';
   showLoadingSpinner: boolean = false;
@@ -50,7 +53,8 @@ export class RecepientMasterComponent implements AfterViewInit {
   pageSizeOptions: number[] = [];
 
   constructor(private _liveAnnouncer: LiveAnnouncer, public dialog: MatDialog, private service: InventoryService, private route: Router,
-    private _dataService: DatasharingService, private _masterService: MastermoduleService) {
+    private _dataService: DatasharingService, private _masterService: MastermoduleService,
+    private titleService: Title) {
     this.userAccessModel = {
       readAccess: false,
       updateAccess: false,
@@ -62,7 +66,12 @@ export class RecepientMasterComponent implements AfterViewInit {
     }
   }
   ngOnInit(): void {
+    this.titleService.setTitle('Recipient Master');
     this.currentUser = sessionStorage.getItem('username')!;
+    const rawRole = sessionStorage.getItem('userrole');
+    if (rawRole == '1') { this.userRole = 'admin'; }
+    else if (rawRole == '2' || rawRole == 'true') { this.userRole = 'superadmin'; }
+    else { this.userRole = 'user'; }
     if (this.currentUser == 'null' || this.currentUser == undefined) {
       this._dataService.getUsername().subscribe((username) => {
         this.currentUser = username;
@@ -80,7 +89,7 @@ export class RecepientMasterComponent implements AfterViewInit {
           this.userAccessModel.updateAccess = data.Update;
           this.userAccessModel.createAccess = data.Create;
 
-          if (this.userAccessModel.readAccess === true || this.currentUser == 'superadmin') {
+          if (this.userAccessModel.readAccess === true || this.userRole == 'superadmin') {
             this.warningMessage = '';
             this.service.getRecipients().subscribe((d: any) => {
               if (d.length > 0) {
@@ -117,7 +126,13 @@ export class RecepientMasterComponent implements AfterViewInit {
       }
     );
   }
-  applyFilter(event: Event) {
+  
+  onPrintPDF(row: any): void {
+    window.open(environment.baseReportUrl + 'Inventory/RecepientMasterReport.aspx'
+      + '?LoginID=' + encodeURIComponent(this.currentUser)
+      + '&RecepientID=' + encodeURIComponent(row.ID), '_blank');
+  }
+applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
     this.dataSource.filter = filterValue.trim().toLowerCase();
   }

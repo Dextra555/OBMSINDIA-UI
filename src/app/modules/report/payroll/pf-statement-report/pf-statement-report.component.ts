@@ -11,6 +11,7 @@ import { ClientModel } from 'src/app/model/clientModel';
 import { DatasharingService } from 'src/app/service/datasharing.service';
 import { PayrollModuleService } from 'src/app/service/payrollmodule.service';
 import { MastermoduleService } from 'src/app/service/mastermodule.service';
+import { FinanceService } from 'src/app/service/finance.service';
 
 @Component({
   selector: 'app-pf-statement-report',
@@ -42,6 +43,7 @@ export class PfStatementReportComponent implements OnInit {
     private _dataService: DatasharingService,
     private _masterService: MastermoduleService,
     private _payrollService: PayrollModuleService,
+    private _financeService: FinanceService,
     private router: Router
   ) {
     this.userAccessModel = {
@@ -156,8 +158,8 @@ export class PfStatementReportComponent implements OnInit {
       }
     };
 
-    // Use the dedicated GetPFStatement endpoint
-    this.http.post<any>(`${this._masterService.apiUrl}ComplianceReport/GetPFStatement`, payload).subscribe(
+    // Use FinanceService.getPFStatement (INDIA-LIVE1 reference) instead of direct http.post
+    this._financeService.getPFStatement(payload).subscribe(
       (data) => {
         this.hideSpinner();
         const html = this.renderHtml(this.reportTemplate, data, metaData);

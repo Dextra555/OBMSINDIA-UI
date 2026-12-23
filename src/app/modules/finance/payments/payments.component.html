@@ -159,7 +159,7 @@
         <!-- Add More Invoices button -->
         <div class="text-right mb-2" *ngIf="showAddInvoiceBtn">
           <button type="button" class="btn wlt-c-furg-btn-primary" (click)="addMoreSupplierInvoices()">
-            <i class="fas fa-plus mr-1"></i> Add More Invoices
+            <i class="fas fa-plus mr-1"></i> {{ paymentRefType === 'G' ? 'Add More GRNs / Asset Lines' : 'Add More Invoices' }}
           </button>
         </div>
         <div class="table-responsive" *ngIf="showDataSourceTable == true">
@@ -167,9 +167,38 @@
             formArrayName="SupplierInvoice">
 
             <ng-container matColumnDef="InvoiceNo">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ paymentRefType === 'G' ? 'GRN / Asset Ref' : 'Invoice No' }}
+              </th>
+              <td mat-cell *matCellDef="let element; let index = index" [formGroupName]="index">
+                <div>
+                  <input type="text" matInput placeholder="" value="" formControlName="InvoiceNo" readonly />
+                  <!-- Purchase mode: supplementary info per line type -->
+                  <ng-container *ngIf="paymentRefType === 'G'">
+                    <small class="text-muted d-block" *ngIf="element.get('RowType')?.value === 'GRN'">
+                      {{ element.get('GRNDate')?.value | date:'dd MMM yyyy' }}
+                      &nbsp;|&nbsp; PO: {{ element.get('PONumber')?.value }}
+                    </small>
+                    <small class="d-block" *ngIf="element.get('RowType')?.value === 'ASSET_INST'"
+                      style="color:#1565c0;font-weight:500">
+                      <mat-icon style="font-size:11px;vertical-align:middle">account_balance</mat-icon>
+                      Asset Inst. · Due: {{ element.get('GRNDate')?.value | date:'dd MMM yyyy' }}
+                    </small>
+                    <small class="d-block" *ngIf="element.get('RowType')?.value === 'MAINTENANCE'"
+                      style="color:#e65100;font-weight:500">
+                      <mat-icon style="font-size:11px;vertical-align:middle">build</mat-icon>
+                      Maintenance · Date: {{ element.get('GRNDate')?.value | date:'dd MMM yyyy' }}
+                    </small>
+                  </ng-container>
+                </div>
+              </td>
+            </ng-container>
+
+            <!-- Purchase mode: supplier's own invoice no (from GRN) -->
+            <ng-container matColumnDef="SupplierInvoiceNo">
               <th mat-header-cell *matHeaderCellDef>Invoice No</th>
               <td mat-cell *matCellDef="let element; let index = index" [formGroupName]="index">
-                <input type="text" matInput placeholder="" value="" formControlName="InvoiceNo" readonly />
+                <input type="text" matInput placeholder="-" formControlName="SupplierInvoiceNo" readonly />
               </td>
             </ng-container>
 
@@ -215,9 +244,23 @@
                 " -->
 
             <ng-container matColumnDef="BranchName">
-              <th mat-header-cell *matHeaderCellDef>Branch</th>
+              <th mat-header-cell *matHeaderCellDef>
+                {{ paymentRefType === 'G' ? 'Supplier / Asset' : 'Branch' }}
+              </th>
               <td mat-cell *matCellDef="let element; let index = index" [formGroupName]="index">
                 <input type="text" matInput placeholder="" value="" formControlName="Name" readonly />
+              </td>
+            </ng-container>
+
+            <!-- Purchase mode: paying branch (defaults to the GRN warehouse branch) -->
+            <ng-container matColumnDef="BranchCode">
+              <th mat-header-cell *matHeaderCellDef>Branch</th>
+              <td mat-cell *matCellDef="let element; let index = index" [formGroupName]="index">
+                <mat-form-field appearance="outline" style="min-width:140px">
+                  <mat-select formControlName="Code" placeholder="Select Branch">
+                    <mat-option *ngFor="let b of branchList" [value]="b.Code">{{b.Name}}</mat-option>
+                  </mat-select>
+                </mat-form-field>
               </td>
             </ng-container>
 
@@ -232,9 +275,14 @@
               </td>
             </ng-container>
 
-            <tr mat-header-row *matHeaderRowDef="displayedColumnsSupplier"></tr>
-            <tr mat-row *matRowDef="let row; columns: displayedColumnsSupplier;" style="border: 1px;"></tr>
+            <tr mat-header-row *matHeaderRowDef="paymentRefType === 'G' ? displayedColumnsSupplierGRN : displayedColumnsSupplier"></tr>
+            <tr mat-row *matRowDef="let row; columns: paymentRefType === 'G' ? displayedColumnsSupplierGRN : displayedColumnsSupplier;" style="border: 1px;"></tr>
           </table>
+        </div>
+
+        <!-- Empty state for Purchase mode -->
+        <div *ngIf="showDataSourceTable == false && paymentRefType === 'G'" class="mt-2">
+          <mat-label class="text-muted">No outstanding GRNs, asset installments or maintenance records found for this supplier.</mat-label>
         </div>
       </div>
       <br />

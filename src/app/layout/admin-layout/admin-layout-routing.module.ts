@@ -271,6 +271,8 @@ import { SearchPaymentsComponent } from 'src/app/modules/finance/payments/search
 import { CategorySearchComponent } from 'src/app/modules/finance/payments/search-payments/category-search/category-search.component';
 
 import { UniformLoanReportComponent } from 'src/app/modules/payroll/employee-uniform-loan/uniform-loan-report/uniform-loan-report.component';
+import { SearchEmployeeUniformLoanComponent } from 'src/app/modules/payroll/employee-uniform-loan/search-employee-uniform-loan/search-employee-uniform-loan.component';
+import { UniformLoanStockLinkComponent } from 'src/app/modules/payroll/employee-uniform-loan/uniform-loan-stock-link/uniform-loan-stock-link.component';
 
 import { DailyAdvanceVoucherReportComponent } from 'src/app/modules/payroll/new-employee-daily-advance/daily-advance-voucher-report/daily-advance-voucher-report.component';
 
@@ -348,6 +350,72 @@ import { DepartmentMasterComponent } from 'src/app/modules/master/department-mas
 import { DesignationMasterComponent } from 'src/app/modules/master/designation-master/designation-master.component';
 
 
+
+// Inventory components (from FWG-Malasiya)
+import { InventoryDashboardComponent } from '../../modules/inventory/inventory-dashboard/inventory-dashboard.component';
+import { BrandMasterComponent } from '../../modules/inventory/brand-master/brand-master.component';
+import { NewBrandComponent } from '../../modules/inventory/brand-master/new-brand/new-brand.component';
+import { UOMMasterComponent } from '../../modules/inventory/uom-master/uom-master.component';
+import { NewUOMComponent } from '../../modules/inventory/uom-master/new-uom/new-uom.component';
+import { WarehouseMasterComponent } from '../../modules/inventory/warehouse-master/warehouse-master.component';
+import { NewWarehouseComponent } from '../../modules/inventory/warehouse-master/new-warehouse/new-warehouse.component';
+import { OpeningStockComponent } from '../../modules/inventory/opening-stock/opening-stock.component';
+import { NewOpeningStockComponent } from '../../modules/inventory/opening-stock/new-opening-stock/new-opening-stock.component';
+import { StockLedgerComponent } from '../../modules/inventory/stock-ledger/stock-ledger.component';
+import { PurchaseRequisitionComponent } from '../../modules/inventory/purchase-requisition/purchase-requisition.component';
+import { NewPRComponent } from '../../modules/inventory/purchase-requisition/new-pr/new-pr.component';
+import { PurchaseOrderComponent } from '../../modules/inventory/purchase-order/purchase-order.component';
+import { NewPOComponent } from '../../modules/inventory/purchase-order/new-po/new-po.component';
+import { GoodsReceiptComponent } from '../../modules/inventory/goods-receipt/goods-receipt.component';
+import { NewGRNComponent } from '../../modules/inventory/goods-receipt/new-grn/new-grn.component';
+import { GrnSerialEntryComponent } from '../../modules/inventory/goods-receipt/grn-serial-entry/grn-serial-entry.component';
+import { PurchaseReturnComponent } from '../../modules/inventory/purchase-return/purchase-return.component';
+import { NewReturnComponent } from '../../modules/inventory/purchase-return/new-return/new-return.component';
+import { StockIssueComponent } from '../../modules/inventory/stock-issue/stock-issue.component';
+import { NewStockIssueComponent } from '../../modules/inventory/stock-issue/new-stock-issue/new-stock-issue.component';
+import { StockIssueReturnComponent } from '../../modules/inventory/stock-issue-return/stock-issue-return.component';
+import { NewStockIssueReturnComponent } from '../../modules/inventory/stock-issue-return/new-stock-issue-return/new-stock-issue-return.component';
+import { StockTransferComponent } from '../../modules/inventory/stock-transfer/stock-transfer.component';
+import { NewStockTransferComponent } from '../../modules/inventory/stock-transfer/new-stock-transfer/new-stock-transfer.component';
+import { BranchStockRequestComponent } from '../../modules/inventory/branch-stock-request/branch-stock-request.component';
+import { NewBSRComponent } from '../../modules/inventory/branch-stock-request/new-bsr/new-bsr.component';
+import { StockAdjustmentComponent } from '../../modules/inventory/stock-adjustment/stock-adjustment.component';
+import { NewStockAdjustmentComponent } from '../../modules/inventory/stock-adjustment/new-stock-adjustment/new-stock-adjustment.component';
+import { StockDamageLossComponent } from '../../modules/inventory/stock-damage-loss/stock-damage-loss.component';
+import { NewStockDamageLossComponent } from '../../modules/inventory/stock-damage-loss/new-stock-damage-loss/new-stock-damage-loss.component';
+import { EmployeeItemHoldingComponent } from '../../modules/inventory/employee-item-holding/employee-item-holding.component';
+import { StockBalanceSummaryComponent } from '../../modules/inventory/stock-balance-summary/stock-balance-summary.component';
+import { EmployeeIssueRegisterComponent } from '../../modules/inventory/employee-issue-register/employee-issue-register.component';
+import { AssetAllocationComponent } from '../../modules/inventory/asset-allocation/asset-allocation.component';
+import { AssetTransferComponent } from '../../modules/inventory/asset-transfer/asset-transfer.component';
+import { AssetReturnComponent } from '../../modules/inventory/asset-return/asset-return.component';
+import { AssetMaintenanceComponent } from '../../modules/inventory/asset-maintenance/asset-maintenance.component';
+import { AssetDamageComponent } from '../../modules/inventory/asset-damage/asset-damage.component';
+import { AssetDisposalComponent } from '../../modules/inventory/asset-disposal/asset-disposal.component';
+import { AssetMovementHistoryComponent } from '../../modules/inventory/asset-movement-history/asset-movement-history.component';
+import { AssetLocationComponent } from '../../modules/inventory/asset-location/asset-location.component';
+import { StockLedgerReportComponent } from '../../modules/report/inventory/stock-ledger-report/stock-ledger-report.component';
+import { CurrentStockReportComponent } from '../../modules/report/inventory/current-stock-report/current-stock-report.component';
+import { StockMovementReportComponent } from '../../modules/report/inventory/stock-movement-report/stock-movement-report.component';
+import { StockInGRNReportComponent } from '../../modules/report/inventory/stock-in-grn-report/stock-in-grn-report.component';
+import { StockIssueListReportComponent } from '../../modules/report/inventory/stock-issue-list-report/stock-issue-list-report.component';
+import { ItemCategoryStockReportComponent } from '../../modules/report/inventory/item-category-stock-report/item-category-stock-report.component';
+import { WarehouseStockReportComponent } from '../../modules/report/inventory/warehouse-stock-report/warehouse-stock-report.component';
+import { SupplierPurchaseReportComponent } from '../../modules/report/inventory/supplier-purchase-report/supplier-purchase-report.component';
+import { LowStockReportComponent } from '../../modules/report/inventory/low-stock-report/low-stock-report.component';
+import { StockTransferReportComponent } from '../../modules/report/inventory/stock-transfer-report/stock-transfer-report.component';
+import { StockAdjDamageLossReportComponent } from '../../modules/report/inventory/stock-adj-damage-loss-report/stock-adj-damage-loss-report.component';
+import { PurchaseIssueReturnReportComponent } from '../../modules/report/inventory/purchase-issue-return-report/purchase-issue-return-report.component';
+import { InventoryValuationReportComponent } from '../../modules/report/inventory/inventory-valuation-report/inventory-valuation-report.component';
+import { BranchAssetReportComponent } from '../../modules/report/inventory/branch-asset-report/branch-asset-report.component';
+import { AssetMovementReportComponent } from '../../modules/report/inventory/asset-movement-report/asset-movement-report.component';
+
+// Approvals & Notifications (from FWG-Malasiya)
+import { ApprovalSetupComponent } from 'src/app/modules/administration/approval-setup/approval-setup.component';
+import { PendingApprovalsComponent } from '../../modules/administration/pending-approvals/pending-approvals.component';
+import { ApprovalHistoryComponent } from '../../modules/administration/approval-history/approval-history.component';
+import { NotificationListComponent } from '../../modules/administration/notification-list/notification-list.component';
+import { ActiveUsersComponent } from 'src/app/modules/administration/active-users/active-users.component';
 
 const routes: Routes = [
 
@@ -530,6 +598,8 @@ const routes: Routes = [
   { path: 'payroll/new-employee-uniform-loan', component: NewEmployeeUniformLoanComponent, canActivate: [AuthGuard] },
 
   { path: 'payroll/uniform-loan-report', component: UniformLoanReportComponent, canActivate: [AuthGuard] },
+  { path: 'payroll/search-employee-uniform-loan', component: SearchEmployeeUniformLoanComponent, canActivate: [AuthGuard] },
+  { path: 'payroll/uniform-loan-stock-link', component: UniformLoanStockLinkComponent, canActivate: [AuthGuard] },
 
   { path: 'payroll/voucher-filter-report', component: VoucherFilterReportComponent, canActivate: [AuthGuard] },
 
@@ -644,6 +714,81 @@ const routes: Routes = [
   { path: 'inventory/report/hq-stock-ledger', component: HQStockLedgerComponent, canActivate: [AuthGuard] },
 
   { path: 'inventory/report/branch-stock-ledger', component: BranchStockLedgerComponent, canActivate: [AuthGuard] },
+
+  // Inventory routes (from FWG-Malasiya)
+  { path: 'inventory/dashboard', component: InventoryDashboardComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/brand-master', component: BrandMasterComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/brand-master/new-brand', component: NewBrandComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/brand-master/new-brand/:ID', component: NewBrandComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/uom-master', component: UOMMasterComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/uom-master/new-uom', component: NewUOMComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/uom-master/new-uom/:ID', component: NewUOMComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/warehouse-master', component: WarehouseMasterComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/warehouse-master/new-warehouse', component: NewWarehouseComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/warehouse-master/new-warehouse/:ID', component: NewWarehouseComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/opening-stock', component: OpeningStockComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/opening-stock/new-opening-stock', component: NewOpeningStockComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/opening-stock/new-opening-stock/:ID', component: NewOpeningStockComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-ledger', component: StockLedgerComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-requisition', component: PurchaseRequisitionComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-requisition/new-pr', component: NewPRComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-requisition/new-pr/:ID', component: NewPRComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-order', component: PurchaseOrderComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-order/new-po', component: NewPOComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-order/new-po/:ID', component: NewPOComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/goods-receipt', component: GoodsReceiptComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/goods-receipt/new-grn', component: NewGRNComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/goods-receipt/new-grn/:ID', component: NewGRNComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/goods-receipt/serial-entry', component: GrnSerialEntryComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-return', component: PurchaseReturnComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-return/new-return', component: NewReturnComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/purchase-return/new-return/:ID', component: NewReturnComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-issue', component: StockIssueComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-issue/new-stock-issue', component: NewStockIssueComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-issue/new-stock-issue/:ID', component: NewStockIssueComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-issue-return', component: StockIssueReturnComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-issue-return/new-stock-issue-return', component: NewStockIssueReturnComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-issue-return/new-stock-issue-return/:ID', component: NewStockIssueReturnComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-transfer', component: StockTransferComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-transfer/new-stock-transfer', component: NewStockTransferComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-transfer/new-stock-transfer/:ID', component: NewStockTransferComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/branch-stock-request',             component: BranchStockRequestComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/branch-stock-request/new-bsr',     component: NewBSRComponent,             canActivate: [AuthGuard] },
+  { path: 'inventory/branch-stock-request/new-bsr/:ID', component: NewBSRComponent,             canActivate: [AuthGuard] },
+  { path: 'inventory/stock-adjustment', component: StockAdjustmentComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-adjustment/new-stock-adjustment', component: NewStockAdjustmentComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-adjustment/new-stock-adjustment/:ID', component: NewStockAdjustmentComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-damage-loss', component: StockDamageLossComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-damage-loss/new-stock-damage-loss', component: NewStockDamageLossComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-damage-loss/new-stock-damage-loss/:ID', component: NewStockDamageLossComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/employee-item-holding', component: EmployeeItemHoldingComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/stock-balance-summary', component: StockBalanceSummaryComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/employee-issue-register', component: EmployeeIssueRegisterComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-allocation', component: AssetAllocationComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-transfer', component: AssetTransferComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-return', component: AssetReturnComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-maintenance', component: AssetMaintenanceComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-damage', component: AssetDamageComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-disposal', component: AssetDisposalComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-disposal/:ID', component: AssetDisposalComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-movement-history/:assetID', component: AssetMovementHistoryComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-location', component: AssetLocationComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/asset-location/:assetID', component: AssetLocationComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/stock-ledger-report', component: StockLedgerReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/current-stock-report', component: CurrentStockReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/stock-movement-report', component: StockMovementReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/stock-in-grn-report', component: StockInGRNReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/stock-issue-list-report', component: StockIssueListReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/item-category-stock-report', component: ItemCategoryStockReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/warehouse-stock-report', component: WarehouseStockReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/supplier-purchase-report', component: SupplierPurchaseReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/low-stock-report', component: LowStockReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/stock-transfer-report', component: StockTransferReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/stock-adj-damage-loss-report', component: StockAdjDamageLossReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/purchase-issue-return-report', component: PurchaseIssueReturnReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/inventory-valuation-report', component: InventoryValuationReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/branch-asset-report', component: BranchAssetReportComponent, canActivate: [AuthGuard] },
+  { path: 'inventory/report/asset-movement-report', component: AssetMovementReportComponent, canActivate: [AuthGuard] },
 
 
 
@@ -790,6 +935,13 @@ const routes: Routes = [
 
 
 
+
+  // Approvals & Notifications (from FWG-Malasiya)
+  { path: 'administration/approval-setup', component: ApprovalSetupComponent, canActivate: [AuthGuard] },
+  { path: 'administration/pending-approvals', component: PendingApprovalsComponent, canActivate: [AuthGuard] },
+  { path: 'administration/approval-history',  component: ApprovalHistoryComponent,  canActivate: [AuthGuard] },
+  { path: 'administration/notifications',     component: NotificationListComponent,  canActivate: [AuthGuard] },
+  { path: 'administration/active-users',      component: ActiveUsersComponent,       canActivate: [AuthGuard] },
 
   { path: '**', redirectTo: 'login' }
 
